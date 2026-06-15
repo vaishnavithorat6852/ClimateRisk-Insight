@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Carbon Calculator - GreenScore AI{% endblock %}
+{% block page_title %}Carbon Footprint Calculator{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <div class="lg:col-span-5 bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col gap-6">
+        <div class="flex items-center justify-between border-b border-outline-variant pb-4">
+            <h3 class="text-lg font-bold tracking-tight text-on-surface">Emissions Parameters</h3>
+            <span class="material-symbols-outlined text-primary">calculate</span>
+        </div>
+
+        <form action="{{ url_for('carbon_calculator') }}" method="POST" class="space-y-5">
+
+            <div class="space-y-2">
+                <label for="electricity" class="block text-sm font-medium text-on-surface-variant">Monthly Electricity Consumption (kWh)</label>
+                <input type="number" name="electricity" id="electricity" class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all font-mono" placeholder="e.g. 12000" value="{{ draft.electricity_kwh if draft else '12000' }}" min="0" required>
+                <p class="text-[10px] text-on-surface-variant">Electricity consumed monthly by the corporate office and facility.</p>
+            </div>
+
+            <div class="space-y-2">
+                <label for="fuel" class="block text-sm font-medium text-on-surface-variant">Monthly Generator / Boiler Fuel (Liters)</label>
+                <input type="number" name="fuel" id="fuel" class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all font-mono" placeholder="e.g. 800" value="{{ draft.fuel_liters if draft else '800' }}" min="0" required>
+                <p class="text-[10px] text-on-surface-variant">Diesel or natural gas equivalent burned monthly on-premise.</p>
+            </div>
+
+            <div class="space-y-2">
+                <label for="transportation" class="block text-sm font-medium text-on-surface-variant">Monthly Fleet & Logistics Transport (km)</label>
+                <input type="number" name="transportation" id="transportation" class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all font-mono" placeholder="e.g. 6500" value="{{ draft.transportation_km if draft else '6500' }}" min="0" required>
+                <p class="text-[10px] text-on-surface-variant">Aggregate mileage accumulated monthly by corporate cargo fleets.</p>
+            </div>
+
+            <button type="submit" class="w-full bg-primary text-on-primary font-semibold py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 mt-2 flex items-center justify-center gap-2 cursor-pointer">
+                <span class="material-symbols-outlined">cloud_done</span>
+                Calculate CO₂ Footprint
+            </button>
+        </form>
+    </div>
+
+    {% if results %}
+    <div class="lg:col-span-7 flex flex-col gap-6">
+
+        <div class="bg-surface-container border border-outline-variant rounded-xl p-6 text-center relative overflow-hidden group">
+            <div class="absolute -right-20 -top-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl"></div>
+            <span class="text-xs text-on-surface-variant font-medium uppercase tracking-wider block mb-2">Evaluated Carbon Emissions</span>
+            <div class="text-5xl font-display font-black text-tertiary tracking-tighter my-3">
+                {{ results.total_co2 }} <span class="text-sm font-medium text-on-surface-variant font-body lowercase">tonnes CO₂e / yr</span>
+            </div>
+            <p class="text-xs text-on-surface-variant max-w-md mx-auto leading-relaxed">
+                Calculated using EPA factors: **0.4 kg/kWh** (Grid Electricity), **2.68 kg/L** (Distillate Fuel), and **0.18 kg/km** (Freight Shipping).
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
+
+            <div class="bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col">
+                <h4 class="text-sm font-bold text-on-surface mb-4">Emissions Apportionment</h4>
+                <div class="flex-grow h-44 relative" style="height: 180px;">
+                    <canvas id="emissionsDoughnut"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col gap-4">
+                <h4 class="text-sm font-bold text-on-surface border-b border-outline-variant pb-2">AI Reduction Covenants</h4>
+
+                <div class="space-y-3 flex-grow">
+                    {% for rec in results.recommendations %}
+                    <div class="p-3 bg-surface-container-lowest border-l-2 {% if loop.index == 1 %}border-primary{% elif loop.index == 2 %}border-tertiary{% else %}border-secondary{% endif %} rounded-r-lg border border-outline-variant text-xs space-y-1">
+                        <div class="flex items-center gap-1.5 font-bold text-on-surface">
+                            <span class="material-symbols-outlined text-sm text-primary">eco</span>
+                            Mitigation Initiative {{ loop.index }}
+                        </div>
+                        <p class="text-on-surface-variant leading-relaxed">{{ rec }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if results %}
+<script>
+    const ctx = document.getElementById('emissionsDoughnut').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Electricity', 'Fuel combustion', 'Transportation'],
+            datasets: [{
+                data: [
+                    {{ results.breakdown.electricity }},
+                    {{ results.breakdown.fuel }},
+                    {{ results.breakdown.transportation }}
+                ],
+                backgroundColor: [
+                    'rgba(167, 139, 250, 0.75)',
+                    'rgba(245, 158, 11, 0.75)',
+                    'rgba(52, 211, 153, 0.75)'
+                ],
+                borderColor: '#0f0f12',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#a1a1aa',
+                        font: { size: 9, family: 'Geist' },
+                        boxWidth: 10
+                    }
+                }
+            },
+            cutout: '70%'
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

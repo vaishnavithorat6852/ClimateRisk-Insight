@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4 animate-fade-in">
+    <!-- Header Greeting -->
+    <div class="d-flex align-items-center justify-content-between mb-5">
+        <div>
+            <h1 class="text-white display-font mb-1">Welcome back, {{ session.get('username') }}</h1>
+            <p class="text-muted mb-0">Portal Status: Connected | Climate Risk Assessment Dashboard</p>
+        </div>
+        <a href="{{ url_for('main.assess') }}" class="btn btn-primary-custom d-flex align-items-center">
+            <i class="bi bi-plus-lg me-2"></i> New Assessment
+        </a>
+    </div>
+
+    {% if latest %}
+        <!-- Analytics Cards Row -->
+        <div class="row g-4 mb-5">
+            <!-- Card 1: Climate Risk Score Gauge -->
+            <div class="col-xl-4 col-md-6">
+                <div class="glass-card p-4 h-100 d-flex flex-column align-items-center text-center">
+                    <h3 class="text-white fs-5 display-font mb-4 w-100 text-start">Climate Risk Score</h3>
+                    
+                    {% set score = latest.get('climate_score', 0) %}
+                    {% set gauge_color = '#10B981' %}
+                    {% if score > 60 %}
+                        {% set gauge_color = '#EF4444' %}
+                    {% elif score > 30 %}
+                        {% set gauge_color = '#F59E0B' %}
+                    {% endif %}
+                    
+                    <div class="circular-progress my-3" style="--value: {{ score }}; --progress-color: {{ gauge_color }};">
+                        <span class="circular-progress-value">{{ score }}/100</span>
+                    </div>
+                    
+                    <p class="text-muted small mt-3 mb-0">
+                        Evaluated for <strong>{{ latest.get('company_name') }}</strong> located in a <strong>{{ latest.get('location') }}</strong> zone.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Card 2: Risk Classification & Detail -->
+            <div class="col-xl-4 col-md-6">
+                <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="text-white fs-5 display-font mb-4">Risk Category</h3>
+                        
+                        {% set cat = latest.get('risk_category', 'Low Risk') %}
+                        <div class="mb-4">
+                            {% if cat == 'High Risk' %}
+                                <span class="badge-high fs-5 d-inline-block"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ cat }}</span>
+                            {% elif cat == 'Moderate Risk' %}
+                                <span class="badge-moderate fs-5 d-inline-block"><i class="bi bi-info-circle-fill me-2"></i>{{ cat }}</span>
+                            {% else %}
+                                <span class="badge-low fs-5 d-inline-block"><i class="bi bi-shield-check-fill me-2"></i>{{ cat }}</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="text-muted small mb-3">
+                            <span class="d-block mb-1"><strong>Industry:</strong> {{ latest.get('industry') }}</span>
+                            <span class="d-block mb-1"><strong>Revenue context:</strong> ${{ "{:,.2f}".format(latest.get('revenue', 0)) if latest.get('revenue', 0) >= 1000 else latest.get('revenue') }}</span>
+                            <span class="d-block"><strong>Renewables usage:</strong> {{ latest.get('renewable_energy') }}%</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <a href="{{ url_for('main.results', id=latest.id) }}" class="btn btn-outline-custom w-100 d-flex align-items-center justify-content-center py-2">
+                            View Detailed Analysis <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Green Stability Index -->
+            <div class="col-xl-4 col-md-12">
+                <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="text-white fs-5 display-font mb-2">Green Stability Index (GSI)</h3>
+                        <p class="text-muted small mb-4">Long-term organizational adaptation index.</p>
+                        
+                        {% set gsi = latest.get('gsi_score', 0) %}
+                        {% set gsi_percentage = gsi %}
+                        
+                        <div class="d-flex justify-content-between align-items-end mb-2">
+                            <span class="fs-1 fw-bold text-white display-font">{{ gsi }} <small class="text-muted fs-6">/ 100</small></span>
+                            
+                            {% if gsi >= 70 %}
+                                <span class="text-success small fw-semibold"><i class="bi bi-shield-check me-1"></i>HIGH RESILIENCE</span>
+                            {% elif gsi >= 40 %}
+                                <span class="text-warning small fw-semibold"><i class="bi bi-shield-slash me-1"></i>MODERATE RESILIENCE</span>
+                            {% else %}
+                                <span class="text-danger small fw-semibold"><i class="bi bi-shield-fill-x me-1"></i>ACTION REQUIRED</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="gsi-bar-container mb-4">
+                            <div class="gsi-bar-fill {{ gsi_class }}" style="width: {{ gsi_percentage }}%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-black bg-opacity-25 rounded-3 p-3 text-muted small">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Formula: 100 - Climate Risk Score + Sustainability Score. Green stability measures capability to buffer operations against transition and physical climate stresses.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Assessments Section -->
+        <div class="glass-card p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-secondary border-opacity-10">
+                <h3 class="text-white fs-5 display-font mb-0">Recent Portfolio Appraisals</h3>
+                <a href="{{ url_for('main.history') }}" class="text-primary text-decoration-none small">View Full Directory <i class="bi bi-arrow-right"></i></a>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Company Name</th>
+                            <th>Location Context</th>
+                            <th>Industry Sector</th>
+                            <th>Climate Risk Score</th>
+                            <th>GSI Score</th>
+                            <th>Risk Category</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in history %}
+                        <tr id="row-{{ record.id }}">
+                            <td class="fw-semibold text-white">{{ record.company_name }}</td>
+                            <td>{{ record.location }}</td>
+                            <td>{{ record.industry }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="fw-bold me-2">{{ record.climate_score }}</span>
+                                    <div class="progress w-50" style="height: 6px; background-color: #0f172a;">
+                                        {% set pb_col = 'bg-success' %}
+                                        {% if record.climate_score > 60 %}
+                                            {% set pb_col = 'bg-danger' %}
+                                        {% elif record.climate_score > 30 %}
+                                            {% set pb_col = 'bg-warning' %}
+                                        {% endif %}
+                                        <div class="progress-bar {{ pb_col }}" role="progressbar" style="width: {{ record.climate_score }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="fw-bold text-white">{{ record.gsi_score }}</span> <small class="text-muted">/100</small></td>
+                            <td>
+                                {% if record.risk_category == 'High Risk' %}
+                                    <span class="badge-high">{{ record.risk_category }}</span>
+                                {% elif record.risk_category == 'Moderate Risk' %}
+                                    <span class="badge-moderate">{{ record.risk_category }}</span>
+                                {% else %}
+                                    <span class="badge-low">{{ record.risk_category }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('main.results', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 me-1" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('api.download_pdf', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 text-success me-1" title="Download PDF Report">
+                                    <i class="bi bi-file-pdf"></i>
+                                </a>
+                                <button onclick="deleteRow('{{ record.id }}')" class="btn btn-sm btn-outline-custom py-1 px-2 text-danger" title="Delete Appraisal">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <!-- Empty State -->
+        <div class="glass-card p-5 text-center my-5">
+            <i class="bi bi-clipboard2-pulse text-muted display-1 mb-4"></i>
+            <h3 class="text-white display-font mb-2">No Appraisals Completed</h3>
+            <p class="text-muted mx-auto mb-4" style="max-width: 450px;">
+                You haven't conducted any climate risk valuations yet. Start your first stress test assessment to view scores, indexes, and recommendations.
+            </p>
+            <a href="{{ url_for('main.assess') }}" class="btn btn-primary-custom py-3 px-4">
+                <i class="bi bi-plus-lg me-2"></i> Launch First Assessment
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function deleteRow(id) {
+        if (!confirm("Are you sure you want to permanently delete this risk assessment appraisal?")) {
+            return;
+        }
+        
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const response = await fetch(`/delete-assessment/${id}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            });
+            const result = await response.json();
+            if (response.ok && result.success) {
+                const row = document.getElementById(`row-${id}`);
+                if (row) {
+                    row.remove();
+                    // If no rows left in table, reload to show empty state
+                    const rows = document.querySelectorAll('tbody tr');
+                    if (rows.length === 0) {
+                        window.location.reload();
+                    }
+                }
+            } else {
+                alert(result.message || "Failed to delete assessment.");
+            }
+        } catch (err) {
+            alert("An error occurred while communicating with the database.");
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Sustainability - GreenScore AI{% endblock %}
+{% block page_title %}Sustainability Assessment{% endblock %}
+
+{% block content %}
+<div class="row g-6 lg:grid lg:grid-cols-12 gap-6">
+
+    <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col gap-6">
+        <div class="flex items-center justify-between border-b border-outline-variant pb-4">
+            <h3 class="text-lg font-bold tracking-tight text-on-surface">Operational Parameters</h3>
+            <span class="material-symbols-outlined text-primary">eco</span>
+        </div>
+
+        <form action="{{ url_for('sustainability_assessment') }}" method="POST" class="space-y-6" id="sustainabilityForm">
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <label class="font-medium text-on-surface-variant">Solar Energy Adoption (%)</label>
+                    <span class="font-mono text-primary font-bold" id="solarVal">35%</span>
+                </div>
+                <input type="range" name="solar_adoption" id="solar" min="0" max="100" class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary slider-metric" value="{{ draft.solar_adoption if draft else '35' }}">
+                <p class="text-[10px] text-on-surface-variant">Proportion of facility energy supplied by solar arrays.</p>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <label class="font-medium text-on-surface-variant">Waste Recycling Loop (%)</label>
+                    <span class="font-mono text-primary font-bold" id="wasteVal">50%</span>
+                </div>
+                <input type="range" name="waste_management" id="waste" min="0" max="100" class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary slider-metric" value="{{ draft.waste_management if draft else '50' }}">
+                <p class="text-[10px] text-on-surface-variant">Proportion of operational solid/process waste recycled or upcycled.</p>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <label class="font-medium text-on-surface-variant">Carbon Mitigation Program Depth (0-100)</label>
+                    <span class="font-mono text-primary font-bold" id="carbon_redVal">20/100</span>
+                </div>
+                <input type="range" name="carbon_reduction" id="carbon_red" min="0" max="100" class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary slider-metric" value="{{ draft.carbon_reduction if draft else '20' }}">
+                <p class="text-[10px] text-on-surface-variant">Depth, audit score, and scope coverage of carbon reduction schemes.</p>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <label class="font-medium text-on-surface-variant">Water Harvesting & Loop Recycling (%)</label>
+                    <span class="font-mono text-primary font-bold" id="waterVal">40%</span>
+                </div>
+                <input type="range" name="water_conservation" id="water" min="0" max="100" class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary slider-metric" value="{{ draft.water_conservation if draft else '40' }}">
+                <p class="text-[10px] text-on-surface-variant">Percentage of total water intake derived from rainwater or recycling loops.</p>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <label class="font-medium text-on-surface-variant">Renewable Grid Energy Sourcing (%)</label>
+                    <span class="font-mono text-primary font-bold" id="renewVal">15%</span>
+                </div>
+                <input type="range" name="renewable_usage" id="renew" min="0" max="100" class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary slider-metric" value="{{ draft.renewable_usage if draft else '15' }}">
+                <p class="text-[10px] text-on-surface-variant">Percentage of grid-purchased electricity supplied via certified green contracts.</p>
+            </div>
+
+            <button type="submit" class="w-full bg-primary text-on-primary font-semibold py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 mt-4 flex items-center justify-center gap-2 cursor-pointer">
+                <span class="material-symbols-outlined">cloud_upload</span>
+                Save Sustainability Score
+            </button>
+        </form>
+    </div>
+
+    <div class="lg:col-span-5 bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col justify-center items-center text-center py-12">
+        <h4 class="text-sm font-semibold text-on-surface-variant uppercase tracking-wider mb-6">Live Score Calculator</h4>
+
+        <div class="radial-progress-custom relative shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] mb-6" id="liveGauge">
+            <div class="absolute flex flex-col items-center justify-center text-center">
+                <span id="liveScoreVal" class="text-4xl font-black text-on-surface tracking-tighter">32</span>
+                <span class="text-[10px] text-on-surface-variant uppercase tracking-widest mt-0.5">Points</span>
+            </div>
+        </div>
+
+        <div class="px-4">
+            <span id="scoreLabel" class="inline-block text-xs font-semibold px-2 py-0.5 rounded border mb-4">Moderate ESG Rank</span>
+            <p class="text-xs text-on-surface-variant leading-relaxed">
+                As you slide parameters, the gauge recalculates your overall Sustainability performance index, influencing **30% of your GSI**.
+            </p>
+        </div>
+    </div>
+</div>
+
+{% if results %}
+
+<div class="bg-surface-container border border-outline-variant rounded-xl p-6 mt-6 space-y-4">
+    <div class="flex items-center gap-3 border-b border-outline-variant pb-3">
+        <span class="material-symbols-outlined text-tertiary">check_circle</span>
+        <h5 class="text-base font-bold text-on-surface">Sustainability Assessment Logged</h5>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+        <div>
+            <span class="text-xs text-on-surface-variant block mb-1">Overall Performance Index</span>
+            <div class="text-3xl font-black text-on-surface font-mono">{{ results.sustainability_score }}/100</div>
+        </div>
+        <div class="md:col-span-2">
+            <span class="text-xs text-on-surface-variant block mb-1">Mitigation Category</span>
+            <p class="text-on-surface-variant leading-relaxed">
+                {% if results.sustainability_score >= 80 %}
+                    **High Performance Category**. Demonstrating high-tier ESG leadership. Qualifies client for highest credit incentives and low interest margins.
+                {% elif results.sustainability_score >= 55 %}
+                    **Standard Performance Category**. Standard operational baseline parameters. Improving solar or waste programs will decrease borrowing margins.
+                {% else %}
+                    **Vulnerable Category**. Minimal carbon offsets and renewables programs. Upgrades are highly suggested to mitigate lending risk premiums.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const sliders = document.querySelectorAll('.slider-metric');
+    const liveScoreVal = document.getElementById('liveScoreVal');
+    const liveGauge = document.getElementById('liveGauge');
+    const scoreLabel = document.getElementById('scoreLabel');
+
+    function calculateLiveScore() {
+        let total = 0;
+        sliders.forEach(slider => {
+            total += parseInt(slider.value);
+        });
+
+        const score = Math.round(total / 5);
+        liveScoreVal.textContent = score;
+
+        // Update conic progress
+        liveGauge.style.setProperty('--value', score);
+
+        let color = '#ef4444'; // Red
+        let label = 'Critical ESG Rank';
+        let badgeClass = 'text-error bg-error/10 border-error/20';
+
+        if (score >= 80) {
+            color = '#34d399'; // Green
+            label = 'Outstanding ESG Rank';
+            badgeClass = 'text-tertiary bg-tertiary/10 border-tertiary/20';
+        } else if (score >= 60) {
+            color = '#a78bfa'; // Purple
+            label = 'Strong ESG Rank';
+            badgeClass = 'text-primary bg-primary/10 border-primary/20';
+        } else if (score >= 40) {
+            color = '#f59e0b'; // Orange
+            label = 'Moderate ESG Rank';
+            badgeClass = 'text-orange-400 bg-orange-500/10 border-orange-500/20';
+        }
+
+        liveGauge.style.setProperty('--gauge-color', color);
+        scoreLabel.textContent = label;
+        scoreLabel.className = `inline-block text-xs font-semibold px-2 py-0.5 rounded border mb-4 ${badgeClass}`;
+    }
+
+    sliders.forEach(slider => {
+        const valueSpan = document.getElementById(`${slider.id}Val`);
+        slider.addEventListener('input', function() {
+            if (this.id === 'carbon_red') {
+                valueSpan.textContent = `${this.value}/100`;
+            } else {
+                valueSpan.textContent = `${this.value}%`;
+            }
+            calculateLiveScore();
+        });
+    });
+
+    calculateLiveScore();
+</script>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4 animate-fade-in">
+    <!-- Header Summary -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-5">
+        <div>
+            <h1 class="text-white display-font mb-1">Assessment Appraisal Results</h1>
+            <p class="text-muted mb-0">Company: <strong>{{ assessment.company_name }}</strong> | Target Ref: {{ assessment.id }}</p>
+        </div>
+        <div class="d-flex gap-2 mt-3 mt-md-0">
+            <a href="{{ url_for('api.download_pdf', id=assessment.id) }}" class="btn btn-secondary-custom d-flex align-items-center">
+                <i class="bi bi-file-pdf-fill me-2"></i> Export PDF Report
+            </a>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-custom d-flex align-items-center">
+                <i class="bi bi-arrow-left me-2"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Results Row -->
+    <div class="row g-4 mb-5">
+        <!-- Circular Progress Gauge Card -->
+        <div class="col-lg-4">
+            <div class="glass-card p-5 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+                <h3 class="text-white fs-5 display-font mb-4">Climate Risk Score</h3>
+                
+                {% set score = assessment.climate_score %}
+                {% set gauge_color = '#10B981' %}
+                {% if score > 60 %}
+                    {% set gauge_color = '#EF4444' %}
+                {% elif score > 30 %}
+                    {% set gauge_color = '#F59E0B' %}
+                {% endif %}
+                
+                <div class="circular-progress my-2" style="--value: {{ score }}; --progress-color: {{ gauge_color }};">
+                    <span class="circular-progress-value">{{ score }}/100</span>
+                </div>
+                
+                <div class="mt-4">
+                    {% set cat = assessment.risk_category %}
+                    {% if cat == 'High Risk' %}
+                        <span class="badge-high fs-5 d-inline-block"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ cat }}</span>
+                    {% elif cat == 'Moderate Risk' %}
+                        <span class="badge-moderate fs-5 d-inline-block"><i class="bi bi-info-circle-fill me-2"></i>{{ cat }}</span>
+                    {% else %}
+                        <span class="badge-low fs-5 d-inline-block"><i class="bi bi-shield-check-fill me-2"></i>{{ cat }}</span>
+                    {% endif %}
+                </div>
+                
+                <p class="text-muted small mt-4 mb-0">
+                    Calculated using standard baseline parameters incorporating locations hazards, revenue bounds, and carbon offsets.
+                </p>
+            </div>
+        </div>
+
+        <!-- Green Stability & Score Breakdown Card -->
+        <div class="col-lg-8">
+            <div class="glass-card p-5 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <h3 class="text-white fs-5 display-font mb-0">Green Stability Index (GSI)</h3>
+                        <span class="fs-2 fw-bold text-white display-font">{{ assessment.gsi_score }} <small class="text-muted fs-6">/ 100</small></span>
+                    </div>
+                    
+                    {% set gsi_percentage = assessment.gsi_score %}
+                    {% set gsi_class = 'gsi-low' %}
+                    {% if assessment.gsi_score >= 70 %}
+                        {% set gsi_class = 'gsi-high' %}
+                    {% elif assessment.gsi_score >= 40 %}
+                        {% set gsi_class = 'gsi-mod' %}
+                    {% endif %}
+                    
+                    <div class="gsi-bar-container mb-5">
+                        <div class="gsi-bar-fill {{ gsi_class }}" style="width: {{ gsi_percentage }}%;"></div>
+                    </div>
+                    
+                    <h3 class="text-white fs-5 display-font mb-4">Score Breakdown Details</h3>
+                    <div class="row g-3 text-muted small">
+                        <!-- Location Factor -->
+                        <div class="col-sm-6 mb-2">
+                            <div class="p-3 border border-secondary border-opacity-10 rounded-3 bg-black bg-opacity-10">
+                                <span class="d-block text-muted mb-1">Location ({{ assessment.location }})</span>
+                                {% if assessment.location == 'Coastal' %}
+                                    <span class="fw-bold text-danger">+30 Risk Points</span>
+                                {% elif assessment.location == 'Flood Prone' %}
+                                    <span class="fw-bold text-danger">+25 Risk Points</span>
+                                {% elif assessment.location == 'Drought Prone' %}
+                                    <span class="fw-bold text-warning">+20 Risk Points</span>
+                                {% elif assessment.location == 'Inland' %}
+                                    <span class="fw-bold text-warning">+5 Risk Points</span>
+                                {% else %}
+                                    <span class="fw-bold text-success">+0 Risk Points</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Industry Factor -->
+                        <div class="col-sm-6 mb-2">
+                            <div class="p-3 border border-secondary border-opacity-10 rounded-3 bg-black bg-opacity-10">
+                                <span class="d-block text-muted mb-1">Industry Sector ({{ assessment.industry }})</span>
+                                {% if assessment.industry == 'Agriculture' %}
+                                    <span class="fw-bold text-danger">+20 Risk Points</span>
+                                {% elif assessment.industry == 'Manufacturing' %}
+                                    <span class="fw-bold text-danger">+15 Risk Points</span>
+                                {% elif assessment.industry == 'Logistics' %}
+                                    <span class="fw-bold text-warning">+10 Risk Points</span>
+                                {% elif assessment.industry == 'Retail' %}
+                                    <span class="fw-bold text-warning">+5 Risk Points</span>
+                                {% elif assessment.industry == 'IT Services' %}
+                                    <span class="fw-bold text-warning">+2 Risk Points</span>
+                                {% else %}
+                                    <span class="fw-bold text-success">+0 Risk Points</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Revenue Factor -->
+                        <div class="col-sm-6">
+                            <div class="p-3 border border-secondary border-opacity-10 rounded-3 bg-black bg-opacity-10">
+                                <span class="d-block text-muted mb-1">Scale (Revenue Context)</span>
+                                {% if assessment.revenue > 10000000 %}
+                                    <span class="fw-bold text-danger">+10 Risk Points (Scale > ₹1 Crore)</span>
+                                {% else %}
+                                    <span class="fw-bold text-success">+0 Risk Points (Scale ≤ ₹1 Crore)</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        
+                        <!-- Renewables Factor -->
+                        <div class="col-sm-6">
+                            <div class="p-3 border border-secondary border-opacity-10 rounded-3 bg-black bg-opacity-10">
+                                <span class="d-block text-muted mb-1">Transition Sourcing Offset</span>
+                                {% if assessment.renewable_energy > 50 %}
+                                    <span class="fw-bold text-success">-15 Credit Discount (Offset Active)</span>
+                                {% else %}
+                                    <span class="fw-bold text-muted">+0 Offset (Sourcing < 50%)</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendations Cards -->
+    <div class="glass-card p-5 mb-4">
+        <h3 class="text-white fs-4 display-font mb-4 border-bottom border-secondary border-opacity-10 pb-3">
+            <i class="bi bi-lightbulb-fill text-secondary me-2"></i>Sustainability & Mitigation Action Plan
+        </h3>
+        
+        <ul class="recommendations-list list-unstyled mb-0 text-muted fs-6">
+            {% for rec in assessment.recommendations %}
+                <li class="mb-3">
+                    <span class="text-white fw-semibold">{{ rec }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

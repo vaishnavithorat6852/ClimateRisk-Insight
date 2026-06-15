@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4 animate-fade-in">
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4">
+        <div class="mb-3 mb-md-0">
+            <h1 class="text-dark display-font mb-1" style="font-weight: 800;">New Asset Appraisal</h1>
+            <p class="text-muted mb-0">Operator: {{ session.get('username') }} | Climate Risk Assessment Input</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-custom d-flex align-items-center justify-content-center py-2 px-3" style="font-weight: 600;">
+            <i class="bi bi-arrow-left me-2"></i> Go back to Home Page
+        </a>
+    </div>
+
+    <div class="row">
+
+        <div class="col-12 col-lg-8 mb-4 mb-lg-0">
+            <div class="glass-card p-5">
+                <form action="{{ url_for('assess') }}" method="POST" id="assessForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="company_name" class="form-label text-muted small fw-bold">Company / Client Name</label>
+                            <input type="text" class="form-control form-control-custom" id="company_name" name="company_name" placeholder="e.g. Reliance Industries" list="indianCompanies" value="{{ company_name or '' }}" required>
+                            <datalist id="indianCompanies">
+                                <option value="Reliance Industries">
+                                <option value="Tata Consultancy Services (TCS)">
+                                <option value="HDFC Bank">
+                                <option value="ICICI Bank">
+                                <option value="Infosys">
+                                <option value="State Bank of India (SBI)">
+                                <option value="Life Insurance Corporation of India (LIC)">
+                                <option value="Bharti Airtel">
+                                <option value="Hindustan Unilever (HUL)">
+                                <option value="ITC Limited">
+                                <option value="Larsen & Toubro (L&T)">
+                                <option value="Bajaj Finance">
+                                <option value="Adani Green Energy">
+                                <option value="Wipro">
+                                <option value="Tata Motors">
+                                <option value="Sun Pharmaceutical">
+                                <option value="NTPC Limited">
+                                <option value="Mahindra & Mahindra">
+                                <option value="ONGC">
+                                <option value="Coal India">
+                                <option value="HCL Technologies">
+                                <option value="Maruti Suzuki">
+                                <option value="Indian Oil Corporation">
+                                <option value="JSW Steel">
+                                <option value="UltraTech Cement">
+                                <option value="Power Grid Corporation">
+                                <option value="Bharat Petroleum (BPCL)">
+                                <option value="Hindalco Industries">
+                                <option value="Axis Bank">
+                                <option value="Kotak Mahindra Bank">
+                                <option value="Dr. Reddy's Laboratories">
+                                <option value="Cipla">
+                                <option value="Adani Enterprises">
+                                <option value="GAIL (India) Limited">
+                                <option value="Tech Mahindra">
+                            </datalist>
+                            <div class="form-text text-muted small">Unique legal corporate entity name.</div>
+                        </div>
+                    </div>
+
+                    <hr class="border-light my-4">
+
+                    <div class="row g-4 mb-4">
+
+                        <div class="col-12 col-md-6">
+                            <label for="location" class="form-label text-muted small fw-bold">Location Exposure Profile</label>
+                            <select class="form-control form-control-custom" id="location" name="location" required>
+                                <option value="Inland" {% if location == 'Inland' %}selected{% endif %}>Inland (+5 Risk)</option>
+                                <option value="Coastal" {% if location == 'Coastal' %}selected{% endif %}>Coastal (+30 Risk)</option>
+                                <option value="Flood Prone" {% if location == 'Flood Prone' %}selected{% endif %}>Flood Prone (+25 Risk)</option>
+                                <option value="Drought Prone" {% if location == 'Drought Prone' %}selected{% endif %}>Drought Prone (+20 Risk)</option>
+                            </select>
+                            <div class="form-text text-muted small">Primary operational site region.</div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="industry" class="form-label text-muted small fw-bold">Industry Sector Classification</label>
+                            <select class="form-control form-control-custom" id="industry" name="industry" required>
+                                <option value="IT Services" {% if industry == 'IT Services' %}selected{% endif %}>IT Services (+2 Risk)</option>
+                                <option value="Retail" {% if industry == 'Retail' %}selected{% endif %}>Retail (+5 Risk)</option>
+                                <option value="Logistics" {% if industry == 'Logistics' %}selected{% endif %}>Logistics (+10 Risk)</option>
+                                <option value="Agriculture" {% if industry == 'Agriculture' %}selected{% endif %}>Agriculture (+20 Risk)</option>
+                                <option value="Manufacturing" {% if industry == 'Manufacturing' %}selected{% endif %}>Manufacturing (+15 Risk)</option>
+                            </select>
+                            <div class="form-text text-muted small">Product or service sector class.</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="revenue" class="form-label text-muted small fw-bold">Annual Corporate Revenue (₹ INR)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">₹</span>
+                                <input type="number" step="any" min="0" class="form-control form-control-custom border-start-0" id="revenue" name="revenue" placeholder="e.g. 12000000" value="{{ revenue or '' }}" required>
+                            </div>
+                            <div class="form-text text-muted small">Revenue exceeding ₹1 Crore (10,000,000) incurs additional scaling risk (+10).</div>
+                        </div>
+                    </div>
+
+                    <hr class="border-light my-4">
+
+                    <div class="mb-5">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <label for="renewable_energy" class="form-label text-muted small fw-bold mb-0">Renewable Energy Usage (%)</label>
+                            {% set renewable_val = (renewable_energy | default(0) | float) | int %}
+                            <span class="badge {% if renewable_val > 50 %}bg-success{% else %}bg-secondary{% endif %} fs-6 py-2 px-3 fw-bold" id="renewableValue">{{ renewable_val }}%</span>
+                        </div>
+                        <input type="range" class="form-range slider-custom" id="renewable_energy" name="renewable_energy" min="0" max="100" value="{{ renewable_val }}" step="1">
+                        <div class="form-text text-muted small mt-2">Mitigation Credit: Sourcing exceeding 50% reduces final Risk Score (-15) and boosts GSI.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-3 d-flex align-items-center justify-content-center text-white fw-bold">
+                        <i class="bi bi-cpu-fill me-2 animate-pulse"></i> Calculate Climate Risk Assessment
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+
+                    <div class="mb-4 border-bottom border-light pb-3">
+                        <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Live Estimation Preview</h3>
+
+                        <div class="d-flex align-items-center justify-content-between mb-3 bg-light p-3 rounded-3" style="border: 1px solid var(--border-color);">
+                            <div>
+                                <small class="text-muted d-block fw-semibold mb-1" style="font-size: 0.8rem !important;">Estimated Risk Score</small>
+                                <span class="fs-3 fw-bold text-dark display-font" id="liveScore">0</span>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block fw-semibold mb-1" style="font-size: 0.8rem !important;">Risk Band</small>
+                                <span class="badge bg-success text-white fw-bold py-1 px-2" id="liveBand" style="font-size: 0.85rem;">Low Risk</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-light p-3 rounded-3 mb-3" style="border: 1px solid var(--border-color);">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small class="text-muted fw-semibold" style="font-size: 0.8rem !important;">Estimated GSI Resilience</small>
+                                <span class="fw-bold text-dark" id="liveGsi" style="font-size: 0.95rem;">70.0 / 100</span>
+                            </div>
+                            <div class="gsi-bar-container" style="height: 6px;">
+                                <div class="gsi-bar-fill gsi-high" id="liveGsiBar" style="width: 70.0%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-light p-3 rounded-3" style="border: 1px solid var(--border-color);" id="liveWeatherBox">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small class="text-muted fw-bold" style="font-size: 0.8rem !important;"><i class="bi bi-cloud-sun me-1"></i>Live Station Meteorology</small>
+                                <span class="badge bg-info text-white fw-bold" id="weatherStation" style="font-size: 0.75rem;">Loading...</span>
+                            </div>
+                            <div class="row g-2 text-dark small text-center fw-semibold mb-2">
+                                <div class="col-4 border-end border-secondary border-opacity-10">
+                                    <div class="text-muted" style="font-size: 0.65rem;">TEMP</div>
+                                    <div id="weatherTemp" style="font-size: 0.85rem;">--</div>
+                                </div>
+                                <div class="col-4 border-end border-secondary border-opacity-10">
+                                    <div class="text-muted" style="font-size: 0.65rem;">WIND</div>
+                                    <div id="weatherWind" style="font-size: 0.85rem;">--</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-muted" style="font-size: 0.65rem;">RAIN</div>
+                                    <div id="weatherPrecip" style="font-size: 0.85rem;">--</div>
+                                </div>
+                            </div>
+                            <div class="text-muted small border-top border-light pt-2" style="font-size: 0.75rem;" id="weatherEffect">
+                                Checking meteorological adjustment...
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="text-dark fs-5 display-font mb-3 border-bottom border-light pb-2" style="font-weight: 700;">Valuation Rubric</h3>
+
+                    <div class="mb-4">
+                        <h6 class="text-dark small fw-bold mb-2">Physical Exposure Penalties:</h6>
+                        <ul class="text-muted small ps-3">
+                            <li class="mb-1">Coastal Context: <strong>+30 pts</strong></li>
+                            <li class="mb-1">Flood Prone Context: <strong>+25 pts</strong></li>
+                            <li class="mb-1">Drought Prone Context: <strong>+20 pts</strong></li>
+                            <li class="mb-1">Inland Context: <strong>+5 pts</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="text-dark small fw-bold mb-2">Sector Activity Penalties:</h6>
+                        <ul class="text-muted small ps-3">
+                            <li class="mb-1">Agriculture Sector: <strong>+20 pts</strong></li>
+                            <li class="mb-1">Manufacturing Sector: <strong>+15 pts</strong></li>
+                            <li class="mb-1">Logistics Sector: <strong>+10 pts</strong></li>
+                            <li class="mb-1">Retail Sector: <strong>+5 pts</strong></li>
+                            <li class="mb-1">IT Services: <strong>+2 pts</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="text-dark small fw-bold mb-2">Revenue Scale Adjustments:</h6>
+                        <ul class="text-muted small ps-3">
+                            <li class="mb-1">Revenue > ₹1 Crore (10M): <strong>+10 pts</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="text-dark small fw-bold mb-2">Mitigation Credits:</h6>
+                        <ul class="text-muted small ps-3">
+                            <li class="mb-1">Renewables > 50%: <strong>-15 pts</strong> credit</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-light rounded-3 p-3 text-muted small mt-4" style="border: 1px solid var(--border-color);">
+                    <i class="bi bi-info-circle text-primary me-2"></i>Results are classified: Low Risk (0-30), Moderate Risk (31-60), and High Risk (61-100).
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const slider = document.getElementById('renewable_energy');
+        const displayValue = document.getElementById('renewableValue');
+
+        const locationSelect = document.getElementById('location');
+        const industrySelect = document.getElementById('industry');
+        const revenueInput = document.getElementById('revenue');
+        const companyInput = document.getElementById('company_name');
+
+        const liveScore = document.getElementById('liveScore');
+        const liveBand = document.getElementById('liveBand');
+        const liveGsi = document.getElementById('liveGsi');
+        const liveGsiBar = document.getElementById('liveGsiBar');
+
+        let weatherAdjustment = 0;
+        let weatherReasons = [];
+        let weatherFetchTimeout = null;
+
+        async function fetchLiveWeather() {
+            const companyVal = encodeURIComponent(companyInput.value || '');
+            const locationVal = encodeURIComponent(locationSelect.value || 'Inland');
+
+            try {
+                const response = await fetch(`/api/live-weather?company=${companyVal}&location=${locationVal}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        document.getElementById('weatherStation').textContent = data.city + (data.simulated ? ' (Sim)' : '');
+                        document.getElementById('weatherTemp').textContent = `${data.temp}°C`;
+                        document.getElementById('weatherWind').textContent = `${data.wind_speed} km/h`;
+                        document.getElementById('weatherPrecip').textContent = `${data.precipitation} mm`;
+
+                        weatherAdjustment = 0;
+                        weatherReasons = [];
+
+                        const temp = data.temp;
+                        const precipitation = data.precipitation;
+                        const wind = data.wind_speed;
+                        const industryVal = industrySelect.value;
+                        const locationProfile = locationSelect.value;
+
+                        if (temp > 35.0) {
+                            if (locationProfile === "Drought Prone" || industryVal === "Agriculture" || industryVal === "Manufacturing") {
+                                const add_pts = Math.floor(Math.min(10, (temp - 35.0) * 2));
+                                if (add_pts > 0) {
+                                    weatherAdjustment += add_pts;
+                                    weatherReasons.push(`Heat (+${add_pts})`);
+                                }
+                            }
+                        }
+                        if (precipitation > 0.0) {
+                            if (locationProfile === "Coastal" || locationProfile === "Flood Prone" || industryVal === "Agriculture" || industryVal === "Logistics") {
+                                const add_pts = Math.floor(Math.min(10, precipitation * 3));
+                                if (add_pts > 0) {
+                                    weatherAdjustment += add_pts;
+                                    weatherReasons.push(`Rain (+${add_pts})`);
+                                }
+                            }
+                        }
+                        if (wind > 25.0) {
+                            if (locationProfile === "Coastal" || industryVal === "Logistics" || industryVal === "Manufacturing") {
+                                const add_pts = Math.floor(Math.min(10, (wind - 25.0) * 0.5));
+                                if (add_pts > 0) {
+                                    weatherAdjustment += add_pts;
+                                    weatherReasons.push(`Wind (+${add_pts})`);
+                                }
+                            }
+                        }
+                        if (temp >= 18.0 && temp <= 25.0 && precipitation === 0.0) {
+                            weatherAdjustment -= 5;
+                            weatherReasons.push("Pleasant Offset (-5)");
+                        }
+
+                        let effectText = "No meteorological adjustments active.";
+                        if (weatherAdjustment > 0) {
+                            effectText = `Weather penalty: +${weatherAdjustment} pts (${weatherReasons.join(', ')})`;
+                        } else if (weatherAdjustment < 0) {
+                            effectText = `Weather credit: ${weatherAdjustment} pts (${weatherReasons.join(', ')})`;
+                        }
+                        document.getElementById('weatherEffect').textContent = effectText;
+
+                        calculateLiveAssessment();
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching live weather: ", err);
+            }
+        }
+
+        function triggerWeatherFetch() {
+            if (weatherFetchTimeout) clearTimeout(weatherFetchTimeout);
+            weatherFetchTimeout = setTimeout(fetchLiveWeather, 300);
+        }
+
+        function calculateLiveAssessment() {
+            let score = 0;
+
+            // 1. Location
+            const locationVal = locationSelect.value;
+            if (locationVal === "Coastal") score += 30;
+            else if (locationVal === "Flood Prone") score += 25;
+            else if (locationVal === "Drought Prone") score += 20;
+            else if (locationVal === "Inland") score += 5;
+
+            // 2. Industry
+            const industryVal = industrySelect.value;
+            if (industryVal === "Agriculture") score += 20;
+            else if (industryVal === "Manufacturing") score += 15;
+            else if (industryVal === "Logistics") score += 10;
+            else if (industryVal === "Retail") score += 5;
+            else if (industryVal === "IT Services") score += 2;
+
+            // 3. Revenue (₹1 Crore = 10,000,000)
+            const revenueVal = parseFloat(revenueInput.value || '0');
+            if (revenueVal > 10000000) {
+                score += 10;
+            }
+
+            // 4. Renewable energy usage
+            const renewableVal = parseFloat(slider.value || '0');
+            if (renewableVal > 50) {
+                score -= 15;
+            }
+
+            // 5. Weather adjustment
+            score += weatherAdjustment;
+
+            // Clamping
+            score = Math.max(0, Math.min(100, score));
+
+            // Risk Band Classifications
+            let category = "Low Risk";
+            let badgeClass = "badge bg-success text-white fw-bold py-1 px-2";
+            if (score > 60) {
+                category = "High Risk";
+                badgeClass = "badge bg-danger text-white fw-bold py-1 px-2";
+            } else if (score > 30) {
+                category = "Moderate Risk";
+                badgeClass = "badge bg-warning text-dark fw-bold py-1 px-2";
+            }
+
+            // GSI score calculation
+            const gsiScore = ((100.0 - score) * 0.7) + (renewableVal * 0.3);
+            const clampedGsi = Math.max(0, Math.min(100, gsiScore)).toFixed(1);
+
+            let gsiClass = "gsi-bar-fill gsi-low";
+            if (gsiScore >= 70) gsiClass = "gsi-bar-fill gsi-high";
+            else if (gsiScore >= 40) gsiClass = "gsi-bar-fill gsi-mod";
+
+            // Update UI
+            if (liveScore) liveScore.textContent = score;
+            if (liveBand) {
+                liveBand.textContent = category;
+                liveBand.className = badgeClass;
+            }
+            if (liveGsi) liveGsi.textContent = `${clampedGsi} / 100`;
+            if (liveGsiBar) {
+                liveGsiBar.style.width = `${clampedGsi}%`;
+                liveGsiBar.className = gsiClass;
+            }
+        }
+
+        if (slider && displayValue) {
+            slider.addEventListener('input', (e) => {
+                displayValue.textContent = `${e.target.value}%`;
+                if (e.target.value > 50) {
+                    displayValue.className = "badge bg-success fs-6 py-2 px-3 fw-bold";
+                } else {
+                    displayValue.className = "badge bg-secondary fs-6 py-2 px-3 fw-bold";
+                }
+                calculateLiveAssessment();
+            });
+        }
+
+        // Attach change/input listeners for other elements
+        if (locationSelect) {
+            locationSelect.addEventListener('change', () => {
+                triggerWeatherFetch();
+                calculateLiveAssessment();
+            });
+        }
+        if (industrySelect) {
+            industrySelect.addEventListener('change', () => {
+                triggerWeatherFetch();
+                calculateLiveAssessment();
+            });
+        }
+        if (revenueInput) revenueInput.addEventListener('input', calculateLiveAssessment);
+        if (companyInput) companyInput.addEventListener('input', triggerWeatherFetch);
+
+        // Initial run
+        triggerWeatherFetch();
+    });
+</script>
+{% endblock %}

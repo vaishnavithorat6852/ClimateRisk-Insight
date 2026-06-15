@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5 animate-fade-in">
+
+    <div class="row justify-content-center mb-5 pb-5">
+        <div class="col-12 col-lg-10 text-center">
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 mb-3">
+                <i class="bi bi-cpu-fill me-2"></i>AI-POWERED ESG INSIGHTS
+            </span>
+            <h1 class="display-4 fw-bold text-dark mb-4 display-font lh-1" style="font-size: 3.8rem; font-weight: 800; max-width: 800px; margin: 0 auto 1.5rem auto;">
+                Climate-Aware Risk Assessment for Sustainable Decision Making
+            </h1>
+            <p class="lead text-muted mb-5 fs-5 mx-auto" style="max-width: 700px;">
+                ClimateRisk Insight provides banks, institutional investors, and businesses with granular modeling of physical and transitional climate risks. Analyze assets, track historical scores, and export institutional-grade PDF disclosures.
+            </p>
+            <div class="d-flex gap-3 justify-content-center">
+                {% if session.get('username') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary-custom px-5 py-3 text-white fw-bold">
+                        Go to Dashboard <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}#register-tab" class="btn btn-primary-custom px-5 py-3 text-white fw-bold">
+                        Get Started <i class="bi bi-rocket-takeoff-fill ms-2"></i>
+                    </a>
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-custom px-5 py-3 fw-bold">
+                        Access Portal <i class="bi bi-lock-fill ms-2"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5 pb-5" id="features">
+        <div class="col-12 text-center mb-4">
+            <h2 class="text-dark display-font fs-2" style="font-weight: 700;">Platform Core Architecture</h2>
+            <p class="text-muted" style="max-width: 600px; margin: 0 auto;">Equipping risk underwriters and operations directors with immediate decision-making indicators.</p>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="glass-card p-4 h-100 stat-card">
+                <div class="stat-icon blue mb-3">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <h4 class="text-dark fs-5 display-font mb-2" style="font-weight: 700;">Multi-Factor Scoring</h4>
+                <p class="text-muted small mb-0">Evaluate company assets through geographical exposure, industry sectors, revenue risks, and renewable offsets.</p>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="glass-card p-4 h-100 stat-card">
+                <div class="stat-icon green mb-3">
+                    <i class="bi bi-leaf"></i>
+                </div>
+                <h4 class="text-dark fs-5 display-font mb-2" style="font-weight: 700;">Green Stability Index</h4>
+                <p class="text-muted small mb-0">Monitor long-term organizational ESG viability index (GSI) combining physical risk resistance and carbon mitigation.</p>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="glass-card p-4 h-100 stat-card">
+                <div class="stat-icon blue mb-3">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <h4 class="text-dark fs-5 display-font mb-2">Interactive Analytics</h4>
+                <p class="text-muted small mb-0">Aggregate records to generate sector hazard distribution, risk driver weights, and month-by-month volume charts.</p>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="glass-card p-4 h-100 stat-card">
+                <div class="stat-icon green mb-3">
+                    <i class="bi bi-file-pdf"></i>
+                </div>
+                <h4 class="text-dark fs-5 display-font mb-2">PDF Export Engine</h4>
+                <p class="text-muted small mb-0">Download styled, publication-ready PDF summaries of assessments to satisfy corporate ESG disclosures and audits.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card p-5" id="about">
+        <div class="row align-items-center">
+            <div class="col-12 col-lg-6 mb-4 mb-lg-0">
+                <h3 class="text-dark display-font mb-4" style="font-weight: 700;">Empowering Institutional Climate Governance</h3>
+                <p class="text-muted mb-3">
+                    As weather events grow in frequency, global regulators are demanding strict climate risk disclosures from financial groups. ClimateRisk Insight bridges this gap by converting operational inputs directly into quantitative financial indicators.
+                </p>
+                <p class="text-muted mb-4">
+                    Our dynamic algorithm isolates high-vulnerability factors (such as coastal assets or agriculture dependencies) while rewarding carbon reduction efforts (like high-percentage renewable energy sourcing).
+                </p>
+                <div class="row text-start g-3">
+                    <div class="col-6 d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill text-success me-2 fs-5"></i>
+                        <span class="text-dark small fw-semibold">Banks & Lenders</span>
+                    </div>
+                    <div class="col-6 d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill text-success me-2 fs-5"></i>
+                        <span class="text-dark small fw-semibold">Insurance Underwriters</span>
+                    </div>
+                    <div class="col-6 d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill text-success me-2 fs-5"></i>
+                        <span class="text-dark small fw-semibold">Private Equity Groups</span>
+                    </div>
+                    <div class="col-6 d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill text-success me-2 fs-5"></i>
+                        <span class="text-dark small fw-semibold">Corporate ESG Managers</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="p-3 border border-light rounded-3 text-center bg-light">
+                            <span class="fs-1 fw-bold text-dark d-block" style="font-weight: 800;">100%</span>
+                            <small class="text-muted fw-semibold">Dynamic calculations</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border border-light rounded-3 text-center bg-light">
+                            <span class="fs-1 fw-bold text-dark d-block" style="font-weight: 800;">0</span>
+                            <small class="text-muted fw-semibold">Placeholders used</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border border-light rounded-3 text-center bg-light">
+                            <span class="fs-1 fw-bold text-dark d-block" style="font-weight: 800;">Dual-DB</span>
+                            <small class="text-muted fw-semibold">MongoDB / SQLite</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border border-light rounded-3 text-center bg-light">
+                            <span class="fs-1 fw-bold text-dark d-block" style="font-weight: 800;">Chart.js</span>
+                            <small class="text-muted fw-semibold">Visualizations</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

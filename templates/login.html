@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center min-vh-100 animate-fade-in">
+    <div class="glass-card p-5 w-100" style="max-width: 460px;">
+
+        <ul class="nav nav-pills nav-fill mb-4 p-1 bg-light rounded-3" id="authTabs" role="tablist" style="border: 1px solid var(--border-color);">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-bold py-2" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-pane" type="button" role="tab" aria-controls="login-pane" aria-selected="true">
+                    Login
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold py-2" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-pane" type="button" role="tab" aria-controls="register-pane" aria-selected="false">
+                    Register
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="authTabsContent">
+
+            <div class="tab-pane fade show active" id="login-pane" role="tabpanel" aria-labelledby="login-tab">
+                <div class="text-center mb-4">
+                    <i class="bi bi-shield-shaded text-primary display-5 mb-2"></i>
+                    <h2 class="text-dark display-font h4">Operator Login</h2>
+                    <p class="text-muted small">Enter your credentials to access ClimateRisk Insight</p>
+                </div>
+
+                <div id="loginFeedback" class="alert alert-danger d-none glass-card border-0 mb-4 text-dark" style="background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.2) !important;"></div>
+
+                <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="login_username_or_email" class="form-label text-muted small fw-semibold">Username or Email</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <input type="text" id="login_username_or_email" name="username_or_email" class="form-control form-control-custom border-start-0" placeholder="e.g. operator_john" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="login_password" class="form-label text-muted small fw-semibold">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input type="password" id="login_password" name="password" class="form-control form-control-custom border-start-0" placeholder="••••••••" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-3 text-white fw-bold" id="loginSubmitBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true" id="loginSpinner"></span>
+                        Secure Login
+                    </button>
+                </form>
+            </div>
+
+            <div class="tab-pane fade" id="register-pane" role="tabpanel" aria-labelledby="register-tab">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-plus text-primary display-5 mb-2"></i>
+                    <h2 class="text-dark display-font h4">Operator Registration</h2>
+                    <p class="text-muted small">Create a secure operator account</p>
+                </div>
+
+                <div id="registerFeedback" class="alert alert-danger d-none glass-card border-0 mb-4 text-dark" style="background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.2) !important;"></div>
+
+                <form id="registerForm" method="POST" action="{{ url_for('register') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="register_username" class="form-label text-muted small fw-semibold">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <input type="text" id="register_username" name="username" class="form-control form-control-custom border-start-0" placeholder="e.g. operator_john" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="register_email" class="form-label text-muted small fw-semibold">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input type="email" id="register_email" name="email" class="form-control form-control-custom border-start-0" placeholder="operator@bank.com" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="register_password" class="form-label text-muted small fw-semibold">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input type="password" id="register_password" name="password" class="form-control form-control-custom border-start-0" placeholder="At least 6 characters" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-3 text-white fw-bold" id="registerSubmitBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true" id="registerSpinner"></span>
+                        Register Operator
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="text-center mt-4 border-top pt-3 border-secondary-subtle">
+            <a href="{{ url_for('index') }}" class="text-decoration-none small text-primary d-flex align-items-center justify-content-center gap-1">
+                <i class="bi bi-arrow-left"></i> Go back to Home Page
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Automatically check url hash to toggle registration tab directly (e.g. from navbar "Get Started")
+        if (window.location.hash === '#register-tab') {
+            const triggerEl = document.querySelector('#register-tab');
+            if (triggerEl) {
+                const tabInstance = bootstrap.Tab.getOrCreateInstance(triggerEl);
+                tabInstance.show();
+            }
+        }
+
+        // Login AJAX handler
+        const loginForm = document.getElementById('loginForm');
+        const loginFeedback = document.getElementById('loginFeedback');
+        const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+        const loginSpinner = document.getElementById('loginSpinner');
+
+        if (loginForm) {
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                loginFeedback.classList.add('d-none');
+                loginSpinner.classList.remove('d-none');
+                loginSubmitBtn.disabled = true;
+
+                const formData = new FormData(loginForm);
+                try {
+                    const response = await fetch(loginForm.action, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+
+                    if (response.ok && result.success) {
+                        window.location.href = "{{ url_for('dashboard') }}";
+                    } else {
+                        loginFeedback.textContent = result.message || 'Login failed.';
+                        loginFeedback.classList.remove('d-none');
+                    }
+                } catch (err) {
+                    loginFeedback.textContent = 'A network error occurred. Please try again.';
+                    loginFeedback.classList.remove('d-none');
+                } finally {
+                    loginSpinner.classList.add('d-none');
+                    loginSubmitBtn.disabled = false;
+                }
+            });
+        }
+
+        // Registration AJAX handler
+        const registerForm = document.getElementById('registerForm');
+        const registerFeedback = document.getElementById('registerFeedback');
+        const registerSubmitBtn = document.getElementById('registerSubmitBtn');
+        const registerSpinner = document.getElementById('registerSpinner');
+
+        if (registerForm) {
+            registerForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                registerFeedback.classList.add('d-none');
+
+                const password = document.getElementById('register_password').value;
+                if (password.length < 6) {
+                    registerFeedback.textContent = 'Password must be at least 6 characters.';
+                    registerFeedback.classList.remove('d-none');
+                    return;
+                }
+
+                registerSpinner.classList.remove('d-none');
+                registerSubmitBtn.disabled = true;
+
+                const formData = new FormData(registerForm);
+                try {
+                    const response = await fetch(registerForm.action, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+
+                    if (response.ok && result.success) {
+                        window.location.href = "{{ url_for('dashboard') }}";
+                    } else {
+                        registerFeedback.textContent = result.message || 'Registration failed.';
+                        registerFeedback.classList.remove('d-none');
+                    }
+                } catch (err) {
+                    registerFeedback.textContent = 'A network error occurred. Please try again.';
+                    registerFeedback.classList.remove('d-none');
+                } finally {
+                    registerSpinner.classList.add('d-none');
+                    registerSubmitBtn.disabled = false;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

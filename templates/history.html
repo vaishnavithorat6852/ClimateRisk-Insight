@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4 animate-fade-in">
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-5">
+        <div class="mb-3 mb-md-0">
+            <h1 class="text-dark display-font mb-1" style="font-weight: 800;">Portfolio Appraisals Directory</h1>
+            <p class="text-muted mb-0">Operator: {{ session.get('username') }} | Historical database records</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-custom d-flex align-items-center justify-content-center py-2 px-3" style="font-weight: 600;">
+                <i class="bi bi-arrow-left me-2"></i> Go back to Home Page
+            </a>
+            <a href="{{ url_for('assess') }}" class="btn btn-primary-custom d-flex align-items-center justify-content-center text-white fw-bold">
+                <i class="bi bi-plus-lg me-2"></i> Launch Assessment
+            </a>
+        </div>
+    </div>
+
+    {% if records %}
+    <div class="row g-4 mb-4 animate-fade-in" id="statsRow">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="glass-card p-3 d-flex align-items-center h-100">
+                <div class="stat-icon blue me-3 mb-0 flex-shrink-0">
+                    <i class="bi bi-folder-fill"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <small class="text-muted d-block fw-semibold text-truncate" style="font-size: 0.8rem !important;">Filtered Appraisals</small>
+                    <span class="fs-4 fw-bold text-dark display-font" id="statTotalCount">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="glass-card p-3 d-flex align-items-center h-100">
+                <div class="stat-icon green me-3 mb-0 flex-shrink-0">
+                    <i class="bi bi-activity"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <small class="text-muted d-block fw-semibold text-truncate" style="font-size: 0.8rem !important;">Avg Climate Score</small>
+                    <span class="fs-4 fw-bold text-dark display-font" id="statAvgScore">0.0</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="glass-card p-3 d-flex align-items-center h-100">
+                <div class="stat-icon me-3 mb-0 flex-shrink-0 d-flex align-items-center justify-content-center text-danger bg-danger-subtle border border-danger-subtle" style="width: 44px; height: 44px; border-radius: 8px; font-size: 1.2rem;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <small class="text-muted d-block fw-semibold text-truncate" style="font-size: 0.8rem !important;">High Risk Count</small>
+                    <span class="fs-4 fw-bold text-dark display-font" id="statHighRiskCount">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="glass-card p-3 d-flex align-items-center h-100">
+                <div class="stat-icon green me-3 mb-0 flex-shrink-0">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <small class="text-muted d-block fw-semibold text-truncate" style="font-size: 0.8rem !important;">Avg GSI Resilience</small>
+                    <span class="fs-4 fw-bold text-dark display-font" id="statAvgGsi">0.0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="glass-card p-4 mb-4">
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label for="searchInput" class="form-label text-muted small fw-bold">Live Search Client Name</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" class="form-control form-control-custom border-start-0" id="searchInput" placeholder="Type company name keyword to search dynamically...">
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label for="riskFilterSelect" class="form-label text-muted small fw-bold">Risk Band Filter</label>
+                <select class="form-control form-control-custom" id="riskFilterSelect">
+                    <option value="All">Show All Categories</option>
+                    <option value="Low Risk">Low Risk (0 - 30)</option>
+                    <option value="Moderate Risk">Moderate Risk (31 - 60)</option>
+                    <option value="High Risk">High Risk (61 - 100)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card p-4">
+        {% if records %}
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Company Name</th>
+                            <th>Location Context</th>
+                            <th>Industry Sector</th>
+                            <th>Climate Risk Score</th>
+                            <th>GSI Score</th>
+                            <th>Risk Category</th>
+                            <th>Appraisal Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr id="row-{{ record.id }}" class="assessment-row" data-company="{{ record.company_name | lower }}" data-risk="{{ record.risk_category }}" data-score="{{ record.climate_score }}" data-gsi="{{ record.gsi_score }}">
+                            <td class="fw-bold text-dark">
+                                <a href="{{ url_for('results', id=record.id) }}" class="text-dark text-decoration-none hover-link">
+                                    {{ record.company_name }}
+                                </a>
+                            </td>
+                            <td>{{ record.location }}</td>
+                            <td>{{ record.industry }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="fw-bold me-2">{{ record.climate_score }}</span>
+                                    <div class="progress w-50" style="height: 6px; background-color: #f1f5f9;">
+                                        {% set pb_col = 'bg-success' %}
+                                        {% if record.climate_score > 60 %}
+                                            {% set pb_col = 'bg-danger' %}
+                                        {% elif record.climate_score > 30 %}
+                                            {% set pb_col = 'bg-warning' %}
+                                        {% endif %}
+                                        <div class="progress-bar {{ pb_col }}" role="progressbar" style="width: {{ record.climate_score }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="fw-bold text-dark">{{ record.gsi_score }}</span> <small class="text-muted">/100</small></td>
+                            <td>
+                                {% if record.risk_category == 'High Risk' %}
+                                    <span class="badge-high">{{ record.risk_category }}</span>
+                                {% elif record.risk_category == 'Moderate Risk' %}
+                                    <span class="badge-moderate">{{ record.risk_category }}</span>
+                                {% else %}
+                                    <span class="badge-low">{{ record.risk_category }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ record.created_at }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('results', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 me-1" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('download_pdf', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 text-success me-1" title="Download PDF Report">
+                                    <i class="bi bi-file-pdf"></i>
+                                </a>
+                                <button onclick="deleteRow('{{ record.id }}')" class="btn btn-sm btn-outline-custom py-1 px-2 text-danger" title="Delete Appraisal">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="noResultsMessage" class="text-center py-5 d-none animate-fade-in">
+                <i class="bi bi-search text-muted display-4 mb-3 d-block"></i>
+                <h4 class="text-dark display-font mb-1" style="font-weight: 700;">No Matching Records</h4>
+                <p class="text-muted mb-0">Try adjusting your search keyword or clearing the risk band filter.</p>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-database-dash text-muted display-2 mb-3 d-block"></i>
+                <h4 class="text-dark display-font mb-1" style="font-weight: 700;">No Records Found</h4>
+                <p class="text-muted mb-0">No climate risk assessments have been saved yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('searchInput');
+        const riskFilterSelect = document.getElementById('riskFilterSelect');
+        const rows = document.querySelectorAll('.assessment-row');
+        const noResultsMessage = document.getElementById('noResultsMessage');
+        const table = document.getElementById('historyTable');
+
+        // Statistics DOM Elements
+        const statTotalCount = document.getElementById('statTotalCount');
+        const statAvgScore = document.getElementById('statAvgScore');
+        const statHighRiskCount = document.getElementById('statHighRiskCount');
+        const statAvgGsi = document.getElementById('statAvgGsi');
+
+        function filterRows() {
+            const query = searchInput.value.toLowerCase().trim();
+            const riskFilter = riskFilterSelect.value;
+
+            let visibleCount = 0;
+            let totalScore = 0;
+            let highRiskCount = 0;
+            let totalGsi = 0;
+
+            rows.forEach(row => {
+                const companyName = row.getAttribute('data-company');
+                const riskCategory = row.getAttribute('data-risk');
+                const score = parseFloat(row.getAttribute('data-score') || '0');
+                const gsi = parseFloat(row.getAttribute('data-gsi') || '0');
+
+                const matchesSearch = companyName.includes(query);
+                const matchesRisk = (riskFilter === 'All' || riskCategory === riskFilter);
+
+                if (matchesSearch && matchesRisk) {
+                    row.classList.remove('d-none');
+                    visibleCount++;
+                    totalScore += score;
+                    totalGsi += gsi;
+                    if (riskCategory === 'High Risk') {
+                        highRiskCount++;
+                    }
+                } else {
+                    row.classList.add('d-none');
+                }
+            });
+
+            // Update Statistics
+            if (statTotalCount) statTotalCount.textContent = visibleCount;
+            if (statAvgScore) statAvgScore.textContent = visibleCount > 0 ? (totalScore / visibleCount).toFixed(1) : '0.0';
+            if (statHighRiskCount) statHighRiskCount.textContent = highRiskCount;
+            if (statAvgGsi) statAvgGsi.textContent = visibleCount > 0 ? (totalGsi / visibleCount).toFixed(1) : '0.0';
+
+            if (table) {
+                if (visibleCount === 0) {
+                    table.classList.add('d-none');
+                    noResultsMessage.classList.remove('d-none');
+                    const statsRow = document.getElementById('statsRow');
+                    if (statsRow) statsRow.classList.add('d-none');
+                } else {
+                    table.classList.remove('d-none');
+                    noResultsMessage.classList.add('d-none');
+                    const statsRow = document.getElementById('statsRow');
+                    if (statsRow) statsRow.classList.remove('d-none');
+                }
+            }
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', filterRows);
+        }
+        if (riskFilterSelect) {
+            riskFilterSelect.addEventListener('change', filterRows);
+        }
+
+        // Initialize Stats on Page Load
+        filterRows();
+    });
+
+    async function deleteRow(id) {
+        if (!confirm("Are you sure you want to permanently delete this risk assessment appraisal?")) {
+            return;
+        }
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const response = await fetch(`/delete-assessment/${id}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            });
+            const result = await response.json();
+            if (response.ok && result.success) {
+                const row = document.getElementById(`row-${id}`);
+                if (row) {
+                    row.remove();
+                    const visibleRows = document.querySelectorAll('.assessment-row');
+                    if (visibleRows.length === 0) {
+                        window.location.reload();
+                    }
+                }
+            } else {
+                alert(result.message || "Failed to delete assessment.");
+            }
+        } catch (err) {
+            alert("An error occurred while communicating with the database.");
+        }
+    }
+</script>
+<style>
+    .hover-link:hover {
+        color: var(--primary) !important;
+        text-decoration: underline !important;
+    }
+</style>
+{% endblock %}

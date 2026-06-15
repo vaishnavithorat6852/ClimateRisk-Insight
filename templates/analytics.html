@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4 animate-fade-in">
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-5">
+        <div class="mb-3 mb-md-0">
+            <h1 class="text-dark display-font mb-1" style="font-weight: 800;">Portfolio Risk Analytics</h1>
+            <p class="text-muted mb-0 d-flex align-items-center gap-2 flex-wrap">Operator: {{ session.get('username') }} | Real-time aggregated portfolio indicators <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size: 0.75rem;"><i class="bi bi-broadcast me-1" style="animation: pulse 1.5s infinite;"></i>Live Weather Feeds</span></p>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="form-check form-switch bg-light border rounded-3 py-2 px-3 d-flex align-items-center gap-2 mb-0" style="border-color: var(--border-color) !important;">
+                <input class="form-check-input ms-0" type="checkbox" id="autoRefreshSwitch" checked>
+                <label class="form-check-label small text-muted fw-bold mb-0" for="autoRefreshSwitch">Live Updates</label>
+                <span class="spinner-grow spinner-grow-sm text-success d-none" id="refreshSpinner" role="status" style="width: 8px; height: 8px;"></span>
+            </div>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-custom d-flex align-items-center justify-content-center py-2 px-3" style="font-weight: 600;">
+                <i class="bi bi-arrow-left me-2"></i> Go back to Home Page
+            </a>
+            <a href="{{ url_for('assess') }}" class="btn btn-primary-custom d-flex align-items-center justify-content-center text-white fw-bold">
+                <i class="bi bg-transparent bi-clipboard2-pulse-fill me-2"></i> Launch Assessment
+            </a>
+        </div>
+    </div>
+
+    {% if has_records %}
+
+        <div class="row g-4 mb-4">
+
+            <div class="col-12 col-xl-6">
+                <div class="glass-card p-4">
+                    <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Risk Distribution Band</h3>
+                    <p class="text-muted small mb-4">Frequency count of low, moderate, and high risk profiles.</p>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="riskDistChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-6">
+                <div class="glass-card p-4">
+                    <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Risk Driver Breakdown</h3>
+                    <p class="text-muted small mb-4">Average point contributions of location hazards and sector properties.</p>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="riskFactorsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-6">
+                <div class="glass-card p-4">
+                    <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Assessment Velocity Trend</h3>
+                    <p class="text-muted small mb-4">Month-over-month count of assessments executed in the system.</p>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="monthlyTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-6">
+                <div class="glass-card p-4">
+                    <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Sector Risk Comparison</h3>
+                    <p class="text-muted small mb-4">Average Climate Risk Score compared across industry classifications.</p>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="industryCompareChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+
+        <div class="glass-card p-5 text-center my-5 animate-fade-in">
+            <i class="bi bi-bar-chart-line text-muted display-2 mb-4 d-block"></i>
+            <h3 class="text-dark display-font mb-2" style="font-weight: 700;">Insufficient Analytics Data</h3>
+            <p class="text-muted mx-auto mb-4" style="max-width: 460px;">
+                You need to complete company climate risk assessments before portfolio metrics can be aggregated on the analytics panel.
+            </p>
+            <a href="{{ url_for('assess') }}" class="btn btn-primary-custom py-3 px-4 text-white fw-bold">
+                <i class="bi bi-plus-lg me-2"></i> Launch First Assessment
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if has_records %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Global options for Chart.js in light mode
+        Chart.defaults.color = '#475569';
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        Chart.defaults.font.weight = '600';
+        Chart.defaults.borderColor = '#E2E8F0';
+
+        const colorsList = {
+            blue: '#1D4ED8',
+            green: '#059669',
+            orange: '#F59E0B',
+            red: '#DC2626',
+            gridLine: '#F1F5F9'
+        };
+
+        // Parse initial data
+        const initialData = JSON.parse('{{ analytics_data | tojson | safe }}');
+
+        let chart1, chart2, chart3, chart4;
+
+        // Chart 1: Risk Distribution (Pie)
+        const ctx1 = document.getElementById('riskDistChart').getContext('2d');
+        chart1 = new Chart(ctx1, {
+            type: 'pie',
+            data: {
+                labels: initialData.risk_dist_labels,
+                datasets: [{
+                    data: initialData.risk_dist_data,
+                    backgroundColor: [colorsList.green, colorsList.orange, colorsList.red],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 12, padding: 15 }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Average Risk Factor Impact (Bar)
+        const ctx2 = document.getElementById('riskFactorsChart').getContext('2d');
+        chart2 = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: initialData.factor_labels,
+                datasets: [{
+                    label: 'Avg Score Impact',
+                    data: initialData.factor_data,
+                    backgroundColor: [colorsList.orange, colorsList.orange, colorsList.red, colorsList.green],
+                    borderRadius: 6,
+                    maxBarThickness: 45
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: colorsList.gridLine }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // Chart 3: Monthly Assessments Trend (Line)
+        const ctx3 = document.getElementById('monthlyTrendChart').getContext('2d');
+        chart3 = new Chart(ctx3, {
+            type: 'line',
+            data: {
+                labels: initialData.monthly_labels,
+                datasets: [{
+                    label: 'Assessments Run',
+                    data: initialData.monthly_data,
+                    borderColor: colorsList.blue,
+                    backgroundColor: 'rgba(29, 78, 216, 0.05)',
+                    fill: true,
+                    tension: 0.35,
+                    borderWidth: 3,
+                    pointBackgroundColor: colorsList.blue,
+                    pointBorderColor: '#fff',
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        grid: { color: colorsList.gridLine }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // Chart 4: Industry-wise Risk Comparison (Horizontal Bar)
+        const ctx4 = document.getElementById('industryCompareChart').getContext('2d');
+        chart4 = new Chart(ctx4, {
+            type: 'bar',
+            data: {
+                labels: initialData.industry_labels,
+                datasets: [{
+                    label: 'Average Climate Risk Score',
+                    data: initialData.industry_data,
+                    backgroundColor: colorsList.blue,
+                    borderRadius: 6,
+                    maxBarThickness: 30
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: colorsList.gridLine }
+                    },
+                    y: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // Live updates polling logic
+        let refreshInterval = null;
+        const autoRefreshSwitch = document.getElementById('autoRefreshSwitch');
+        const refreshSpinner = document.getElementById('refreshSpinner');
+
+        async function fetchFreshData() {
+            if (refreshSpinner) refreshSpinner.classList.remove('d-none');
+            try {
+                const response = await fetch('/analytics?json=true');
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.success && result.analytics_data) {
+                        const data = result.analytics_data;
+
+                        // Update Chart 1
+                        chart1.data.labels = data.risk_dist_labels;
+                        chart1.data.datasets[0].data = data.risk_dist_data;
+                        chart1.update();
+
+                        // Update Chart 2
+                        chart2.data.labels = data.factor_labels;
+                        chart2.data.datasets[0].data = data.factor_data;
+                        chart2.update();
+
+                        // Update Chart 3
+                        chart3.data.labels = data.monthly_labels;
+                        chart3.data.datasets[0].data = data.monthly_data;
+                        chart3.update();
+
+                        // Update Chart 4
+                        chart4.data.labels = data.industry_labels;
+                        chart4.data.datasets[0].data = data.industry_data;
+                        chart4.update();
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch real-time analytics update:", err);
+            } finally {
+                if (refreshSpinner) {
+                    setTimeout(() => {
+                        refreshSpinner.classList.add('d-none');
+                    }, 500); // Brief visual confirmation
+                }
+            }
+        }
+
+        function startPolling() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(fetchFreshData, 5000); // Poll every 5 seconds
+        }
+
+        function stopPolling() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        if (autoRefreshSwitch) {
+            autoRefreshSwitch.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    startPolling();
+                } else {
+                    stopPolling();
+                }
+            });
+
+            // Set initial state based on switch
+            if (autoRefreshSwitch.checked) {
+                startPolling();
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

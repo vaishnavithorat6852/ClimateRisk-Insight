@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center min-vh-100 animate-fade-in">
+    <div class="glass-card p-5 w-100" style="max-width: 450px;">
+        <div class="text-center mb-4">
+            <i class="bi bi-shield-shaded text-primary display-4 mb-2"></i>
+            <h2 class="text-white display-font h3">Register Operator</h2>
+            <p class="text-muted">Create a secure management account</p>
+        </div>
+        
+        <div id="registerFeedback" class="alert alert-danger d-none glass-card border-0 mb-4 text-white" style="background: rgba(239, 68, 68, 0.2);"></div>
+        
+        <form id="registerForm" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="username" class="form-label text-muted small">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-20 text-muted">
+                        <i class="bi bi-person"></i>
+                    </span>
+                    <input type="text" id="username" name="username" class="form-control form-control-custom border-start-0" placeholder="e.g. jdoe_risk" required>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="email" class="form-label text-muted small">Email Address</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-20 text-muted">
+                        <i class="bi bi-envelope"></i>
+                    </span>
+                    <input type="email" id="email" name="email" class="form-control form-control-custom border-start-0" placeholder="operator@bank.com" required>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label for="password" class="form-label text-muted small">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-20 text-muted">
+                        <i class="bi bi-lock"></i>
+                    </span>
+                    <input type="password" id="password" name="password" class="form-control form-control-custom border-start-0" placeholder="At least 6 characters" required>
+                </div>
+                <div class="form-text text-muted small mt-1">Passwords are encrypted via Werkzeug security hashes.</div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary-custom w-100 py-3 mb-3" id="submitBtn">
+                <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true" id="submitSpinner"></span>
+                Initialize Operator
+            </button>
+        </form>
+        
+        <div class="text-center mt-3">
+            <span class="text-muted small">Already registered?</span>
+            <a href="{{ url_for('auth.login') }}" class="text-primary small fw-semibold ms-1 text-decoration-none">Access Operator Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const registerForm = document.getElementById('registerForm');
+    const registerFeedback = document.getElementById('registerFeedback');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitSpinner = document.getElementById('submitSpinner');
+    
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Client side validations
+            const password = document.getElementById('password').value;
+            if (password.length < 6) {
+                registerFeedback.textContent = 'Password must be at least 6 characters long.';
+                registerFeedback.classList.remove('d-none');
+                return;
+            }
+            
+            // UI States
+            registerFeedback.classList.add('d-none');
+            submitSpinner.classList.remove('d-none');
+            submitBtn.disabled = true;
+            
+            const formData = new FormData(registerForm);
+            
+            try {
+                const response = await fetch("{{ url_for('auth.register') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    window.location.href = "{{ url_for('main.dashboard') }}";
+                } else {
+                    registerFeedback.textContent = result.message || 'Registration failed.';
+                    registerFeedback.classList.remove('d-none');
+                }
+            } catch (err) {
+                registerFeedback.textContent = 'A network error occurred. Please try again.';
+                registerFeedback.classList.remove('d-none');
+            } finally {
+                submitSpinner.classList.add('d-none');
+                submitBtn.disabled = false;
+            }
+        });
+    }
+</script>
+{% endblock %}

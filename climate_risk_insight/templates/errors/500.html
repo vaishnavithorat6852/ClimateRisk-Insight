@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center min-vh-100 animate-fade-in">
+    <div class="glass-card p-5 text-center w-100" style="max-width: 500px; border-color: rgba(239, 68, 68, 0.2);">
+        <div class="mb-4">
+            <i class="bi bi-shield-slash text-danger display-1 animate-pulse"></i>
+        </div>
+        <h2 class="text-white display-font h3 mb-2">500 - Internal Server Error</h2>
+        <p class="text-muted mb-4">
+            A secure subsystem encountered an unhandled execution error. The incident has been safely logged for operator review.
+        </p>
+        <div class="d-flex flex-column gap-2">
+            <a href="{{ url_for('main.dashboard') if session.get('username') else url_for('main.index') }}" class="btn btn-outline-custom py-3 text-white">
+                <i class="bi bi-arrow-left me-2"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center min-vh-100 animate-fade-in">
+    <div class="glass-card p-5 w-100" style="max-width: 450px;">
+        <div class="text-center mb-4">
+            <i class="bi bi-shield-shaded text-primary display-4 mb-2"></i>
+            <h2 class="text-white display-font h3">Operator Login</h2>
+            <p class="text-muted">Enter credentials to access ClimateRisk Insight</p>
+        </div>
+        
+        <div id="loginFeedback" class="alert alert-danger d-none glass-card border-0 mb-4 text-white" style="background: rgba(239, 68, 68, 0.2);"></div>
+        
+        <form id="loginForm" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="username_or_email" class="form-label text-muted small">Username or Email</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-20 text-muted">
+                        <i class="bi bi-person"></i>
+                    </span>
+                    <input type="text" id="username_or_email" name="username_or_email" class="form-control form-control-custom border-start-0" placeholder="e.g. operator_john" required>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label for="password" class="form-label text-muted small">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-20 text-muted">
+                        <i class="bi bi-lock"></i>
+                    </span>
+                    <input type="password" id="password" name="password" class="form-control form-control-custom border-start-0" placeholder="••••••••" required>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary-custom w-100 py-3 mb-3" id="submitBtn">
+                <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true" id="submitSpinner"></span>
+                Secure Login
+            </button>
+        </form>
+        
+        <div class="text-center mt-3">
+            <span class="text-muted small">New to the platform?</span>
+            <a href="{{ url_for('auth.register') }}" class="text-primary small fw-semibold ms-1 text-decoration-none">Create Operator Account</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const loginForm = document.getElementById('loginForm');
+    const loginFeedback = document.getElementById('loginFeedback');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitSpinner = document.getElementById('submitSpinner');
+    
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // UI States
+            loginFeedback.classList.add('d-none');
+            submitSpinner.classList.remove('d-none');
+            submitBtn.disabled = true;
+            
+            const formData = new FormData(loginForm);
+            
+            try {
+                const response = await fetch("{{ url_for('auth.login') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    window.location.href = "{{ url_for('main.dashboard') }}";
+                } else {
+                    loginFeedback.textContent = result.message || 'Authentication failed.';
+                    loginFeedback.classList.remove('d-none');
+                }
+            } catch (err) {
+                loginFeedback.textContent = 'A network error occurred. Please try again.';
+                loginFeedback.classList.remove('d-none');
+            } finally {
+                submitSpinner.classList.add('d-none');
+                submitBtn.disabled = false;
+            }
+        });
+    }
+</script>
+{% endblock %}

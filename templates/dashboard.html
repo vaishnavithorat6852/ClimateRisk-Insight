@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4 animate-fade-in">
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-5">
+        <div class="mb-3 mb-md-0">
+            <h1 class="text-dark display-font mb-1" style="font-weight: 800;">Welcome back, {{ session.get('username') }}</h1>
+            <p class="text-muted mb-0 d-flex align-items-center gap-2 flex-wrap">Portal Status: Active | Climate Risk Valuation Dashboard <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size: 0.75rem;"><i class="bi bi-broadcast me-1" style="animation: pulse 1.5s infinite;"></i>Live Weather Feeds</span></p>
+        </div>
+        <a href="{{ url_for('assess') }}" class="btn btn-primary-custom d-flex align-items-center justify-content-center text-white fw-bold">
+            <i class="bi bi-plus-lg me-2"></i> Launch Assessment
+        </a>
+    </div>
+
+    {% if latest %}
+
+        <div class="row g-4 mb-5">
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="glass-card p-4 h-100 d-flex flex-column align-items-center text-center justify-content-between">
+                    <h3 class="text-dark fs-5 display-font mb-3 w-100 text-start" style="font-weight: 700;">Climate Risk Score</h3>
+
+                    {% set score = latest.get('climate_score', 0) %}
+                    {% set gauge_color = '#059669' %}
+                    {% if score > 60 %}
+                        {% set gauge_color = '#DC2626' %}
+                    {% elif score > 30 %}
+                        {% set gauge_color = '#F59E0B' %}
+                    {% endif %}
+
+                    <div class="circular-progress my-3" style="--value: {{ score }}; --progress-color: {{ gauge_color }};">
+                        <span class="circular-progress-value">{{ score }}/100</span>
+                    </div>
+
+                    <p class="text-muted small mt-3 mb-0">
+                        Evaluated for <strong>{{ latest.get('company_name') }}</strong> operational site context: <strong>{{ latest.get('location') }}</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Risk Classification</h3>
+
+                        {% set cat = latest.get('risk_category', 'Low Risk') %}
+                        <div class="mb-4">
+                            {% if cat == 'High Risk' %}
+                                <span class="badge-high fs-5 d-inline-block"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ cat }}</span>
+                            {% elif cat == 'Moderate Risk' %}
+                                <span class="badge-moderate fs-5 d-inline-block"><i class="bi bi-info-circle-fill me-2"></i>{{ cat }}</span>
+                            {% else %}
+                                <span class="badge-low fs-5 d-inline-block"><i class="bi bi-shield-check-fill me-2"></i>{{ cat }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="text-muted small mb-3">
+                            <span class="d-block mb-1"><strong>Industry:</strong> {{ latest.get('industry') }}</span>
+                            <span class="d-block mb-1"><strong>Annual Scale:</strong> ₹{{ "{:,.2f}".format(latest.get('revenue', 0)) }}</span>
+                            <span class="d-block"><strong>Renewables usage:</strong> {{ latest.get('renewable_energy') }}%</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <a href="{{ url_for('results', id=latest.id) }}" class="btn btn-outline-custom w-100 d-flex align-items-center justify-content-center py-2" style="font-weight: 600;">
+                            View Detailed Analysis <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="text-dark fs-5 display-font mb-2" style="font-weight: 700;">Green Stability Index (GSI)</h3>
+                        <p class="text-muted small mb-4">Adaptation & carbon transition resilience metric.</p>
+
+                        {% set gsi = latest.get('gsi_score', 0) %}
+                        <div class="d-flex justify-content-between align-items-end mb-2">
+                            <span class="fs-1 fw-bold text-dark display-font" style="font-weight: 800;">{{ gsi }} <small class="text-muted fs-6">/ 100</small></span>
+
+                            {% if gsi >= 70 %}
+                                <span class="text-success small fw-bold"><i class="bi bi-shield-check me-1"></i>HIGH RESILIENCE</span>
+                            {% elif gsi >= 40 %}
+                                <span class="text-warning small fw-bold"><i class="bi bi-shield-slash me-1"></i>MODERATE</span>
+                            {% else %}
+                                <span class="text-danger small fw-bold"><i class="bi bi-shield-fill-x me-1"></i>VULNERABLE</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="gsi-bar-container mb-4">
+                            <div class="gsi-bar-fill {{ gsi_class }}" style="width: {{ gsi }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-light rounded-3 p-3 text-muted small" style="border: 1px solid var(--border-color);">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Formula: 70% of climate risk resilience + 30% of renewable sourcing offset.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+
+            <div class="col-12 col-lg-6">
+                <div class="glass-card p-4 h-100">
+                    <h3 class="text-dark fs-5 display-font mb-3" style="font-weight: 700;">Recent Appraisals Performance</h3>
+                    <p class="text-muted small mb-4">Risk scores across last five appraisals.</p>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="dashboardChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-light">
+                        <h3 class="text-dark fs-5 display-font mb-0" style="font-weight: 700;">Recent Activity Log</h3>
+                        <a href="{{ url_for('history') }}" class="text-primary text-decoration-none small" style="font-weight: 600;">View History <i class="bi bi-arrow-right"></i></a>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Company</th>
+                                    <th>Category</th>
+                                    <th>Score</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in history %}
+                                <tr id="row-{{ record.id }}">
+                                    <td class="fw-bold text-dark">{{ record.company_name }}</td>
+                                    <td>
+                                        {% if record.risk_category == 'High Risk' %}
+                                            <span class="badge-high">{{ record.risk_category }}</span>
+                                        {% elif record.risk_category == 'Moderate Risk' %}
+                                            <span class="badge-moderate">{{ record.risk_category }}</span>
+                                        {% else %}
+                                            <span class="badge-low">{{ record.risk_category }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="fw-bold">{{ record.climate_score }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('results', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 me-1" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <button onclick="deleteRow('{{ record.id }}')" class="btn btn-sm btn-outline-custom py-1 px-2 text-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+
+        <div class="glass-card p-5 text-center my-5 animate-fade-in">
+            <i class="bi bi-clipboard2-pulse text-muted display-2 mb-4"></i>
+            <h3 class="text-dark display-font mb-2" style="font-weight: 700;">No Appraisals Completed</h3>
+            <p class="text-muted mx-auto mb-4" style="max-width: 460px;">
+                You have not completed any climate risk assessments yet. Run your first assessment to initialize your dashboard metrics and resilience models.
+            </p>
+            <a href="{{ url_for('assess') }}" class="btn btn-primary-custom py-3 px-4 text-white fw-bold">
+                <i class="bi bi-plus-lg me-2"></i> Launch First Assessment
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if latest %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Collect Jinja variables in JSON form
+        const historyData = [
+            {% for r in history | reverse %}
+            { name: "{{ r.company_name }}", score: {{ r.climate_score }}, gsi: {{ r.gsi_score }} },
+            {% endfor %}
+        ];
+
+        const labels = historyData.map(item => item.name);
+        const scores = historyData.map(item => item.score);
+        const gsiScores = historyData.map(item => item.gsi);
+
+        const ctx = document.getElementById('dashboardChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Climate Risk Score',
+                        data: scores,
+                        borderColor: '#DC2626',
+                        backgroundColor: 'rgba(220, 38, 38, 0.05)',
+                        borderWidth: 3,
+                        tension: 0.35,
+                        fill: true,
+                        pointBackgroundColor: '#DC2626',
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'GSI Resilience',
+                        data: gsiScores,
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.05)',
+                        borderWidth: 3,
+                        tension: 0.35,
+                        fill: true,
+                        pointBackgroundColor: '#059669',
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#475569',
+                            font: { family: "'Plus Jakarta Sans', sans-serif", weight: '600' }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { color: '#475569' },
+                        grid: { color: '#E2E8F0' }
+                    },
+                    x: {
+                        ticks: { color: '#475569' },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    });
+
+    async function deleteRow(id) {
+        if (!confirm("Are you sure you want to permanently delete this risk assessment appraisal?")) {
+            return;
+        }
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const response = await fetch(`/delete-assessment/${id}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            });
+            const result = await response.json();
+            if (response.ok && result.success) {
+                const row = document.getElementById(`row-${id}`);
+                if (row) {
+                    row.remove();
+                    const rows = document.querySelectorAll('tbody tr');
+                    if (rows.length === 0) {
+                        window.location.reload();
+                    }
+                }
+            } else {
+                alert(result.message || "Failed to delete assessment.");
+            }
+        } catch (err) {
+            alert("An error occurred while communicating with the database.");
+        }
+    }
+</script>
+{% endif %}
+{% endblock %}

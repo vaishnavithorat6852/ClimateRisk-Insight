@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Supply Chain - GreenScore AI{% endblock %}
+{% block page_title %}Supply Chain Vulnerability Analyzer{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <div class="lg:col-span-5 bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col gap-6">
+        <div class="flex items-center justify-between border-b border-outline-variant pb-4">
+            <h3 class="text-lg font-bold tracking-tight text-on-surface">Register Supplier Node</h3>
+            <span class="material-symbols-outlined text-primary">add_location_alt</span>
+        </div>
+
+        <form action="{{ url_for('supply_chain_add') }}" method="POST" class="space-y-4" id="supplierForm">
+
+            <div class="space-y-1">
+                <label class="block text-xs font-medium text-on-surface-variant">Supplier Name</label>
+                <input type="text" name="name" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="e.g. Northern Steel Foundry" required>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-medium text-on-surface-variant">Hub Address Location</label>
+                <input type="text" name="location" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="e.g. Minneapolis, MN" required>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-on-surface-variant">Latitude (Set by Map)</label>
+                    <input type="number" step="any" id="supLat" name="lat" class="w-full bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 text-xs text-on-surface font-mono" readonly required>
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-on-surface-variant">Longitude (Set by Map)</label>
+                    <input type="number" step="any" id="supLng" name="lng" class="w-full bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 text-xs text-on-surface font-mono" readonly required>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                    <span class="text-on-surface-variant font-medium">Climate Hazard Exposure</span>
+                    <span class="font-mono text-primary font-bold" id="seClimVal">50%</span>
+                </div>
+                <input type="range" name="climate_exposure" id="seClim" min="0" max="100" class="w-full h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" value="50">
+            </div>
+
+            <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                    <span class="text-on-surface-variant font-medium">Logistics & Transportation Risk</span>
+                    <span class="font-mono text-primary font-bold" id="seTransVal">30%</span>
+                </div>
+                <input type="range" name="transportation_risk" id="seTrans" min="0" max="100" class="w-full h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" value="30">
+            </div>
+
+            <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                    <span class="text-on-surface-variant font-medium">Geographic Risk Exposure</span>
+                    <span class="font-mono text-primary font-bold" id="seGeoVal">40%</span>
+                </div>
+                <input type="range" name="geographic_vulnerability" id="seGeo" min="0" max="100" class="w-full h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" value="40">
+            </div>
+
+            <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                    <span class="text-on-surface-variant font-medium">Resource Dependency Weight</span>
+                    <span class="font-mono text-primary font-bold" id="seDepVal">60%</span>
+                </div>
+                <input type="range" name="resource_dependency" id="seDep" min="0" max="100" class="w-full h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" value="60">
+            </div>
+
+            <button type="submit" class="w-full bg-primary text-on-primary font-semibold py-2.5 rounded-lg hover:bg-primary-container transition-colors duration-200 mt-2 flex items-center justify-center gap-2 cursor-pointer">
+                <span class="material-symbols-outlined text-sm">location_on</span>
+                Register Supplier
+            </button>
+        </form>
+    </div>
+
+    <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-outline-variant pb-4 gap-2">
+            <div>
+                <h3 class="text-lg font-bold tracking-tight text-on-surface">Logistics Exposure Matrix</h3>
+                <p class="text-xs text-on-surface-variant">Click the map to place a coordinate marker pin for new suppliers.</p>
+            </div>
+            <div class="p-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg flex items-center gap-2 text-xs">
+                <span class="text-on-surface-variant">Network Stability:</span>
+                <strong class="font-mono text-tertiary font-bold text-sm">
+                    {% if avg_stability is not none %}
+                        {{ avg_stability|round(1) }}/100
+                    {% else %}
+                        100/100
+                    {% endif %}
+                </strong>
+            </div>
+        </div>
+
+        <div class="flex-grow h-80 rounded-xl border border-outline-variant overflow-hidden z-10 relative" id="supplyChainMap" style="min-height: 360px;"></div>
+    </div>
+</div>
+
+<div class="bg-surface-container border border-outline-variant rounded-xl p-6 mt-6">
+    <h3 class="text-base font-bold text-on-surface border-b border-outline-variant pb-3 mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-on-surface-variant font-medium">hub</span>
+        Registered Logistics Nodes
+    </h3>
+
+    <div class="overflow-x-auto">
+        {% if suppliers %}
+        <table class="w-full text-left border-collapse text-xs">
+            <thead>
+                <tr class="border-b border-outline-variant text-on-surface-variant font-semibold">
+                    <th class="py-3 px-3">Vendor Name</th>
+                    <th class="py-3 px-3">Hub Address (Coordinates)</th>
+                    <th class="py-3 px-3">Climate Exposure</th>
+                    <th class="py-3 px-3">Logistics Risk</th>
+                    <th class="py-3 px-3">Stability Index</th>
+                    <th class="py-3 px-3 text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/30">
+                {% for sup in suppliers %}
+                <tr class="hover:bg-surface-container-low transition-colors">
+                    <td class="py-3 px-3 text-on-surface font-semibold">{{ sup.name }}</td>
+                    <td class="py-3 px-3 text-on-surface-variant font-mono">{{ sup.location }} ({{ "%.3f"|format(sup.lat) }}, {{ "%.3f"|format(sup.lng) }})</td>
+                    <td class="py-3 px-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-16 bg-surface-container-highest rounded-full h-1 overflow-hidden">
+                                <div class="{% if sup.climate_exposure >= 70 %}bg-error{% elif sup.climate_exposure >= 40 %}bg-orange-400{% else %}bg-tertiary{% endif %} h-1 rounded-full" style="width: {{ sup.climate_exposure }}%"></div>
+                            </div>
+                            <span class="font-mono text-on-surface-variant">{{ sup.climate_exposure }}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-16 bg-surface-container-highest rounded-full h-1 overflow-hidden">
+                                <div class="{% if sup.transportation_risk >= 70 %}bg-error{% elif sup.transportation_risk >= 40 %}bg-orange-400{% else %}bg-tertiary{% endif %} h-1 rounded-full" style="width: {{ sup.transportation_risk }}%"></div>
+                            </div>
+                            <span class="font-mono text-on-surface-variant">{{ sup.transportation_risk }}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3">
+                        {% if sup.stability_score >= 75 %}
+                            <span class="text-[10px] uppercase font-bold text-tertiary px-2 py-0.5 rounded bg-tertiary/10 border border-tertiary/20">Secure ({{ sup.stability_score|round(1) }})</span>
+                        {% elif sup.stability_score >= 50 %}
+                            <span class="text-[10px] uppercase font-bold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">Stable ({{ sup.stability_score|round(1) }})</span>
+                        {% elif sup.stability_score >= 35 %}
+                            <span class="text-[10px] uppercase font-bold text-orange-400 px-2 py-0.5 rounded bg-orange-500/10 border border-orange-500/20">Moderate ({{ sup.stability_score|round(1) }})</span>
+                        {% else %}
+                            <span class="text-[10px] uppercase font-bold text-error px-2 py-0.5 rounded bg-error/10 border border-error/20">High Risk ({{ sup.stability_score|round(1) }})</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                        <form action="{{ url_for('supply_chain_delete', supplier_id=sup.id) }}" method="POST" class="m-0">
+                            <button type="submit" class="text-on-surface-variant hover:text-red-400 p-1 cursor-pointer" title="Remove Supplier Node">
+                                <span class="material-symbols-outlined text-base">delete</span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-8 text-on-surface-variant text-xs leading-relaxed">
+            No registered supply chain nodes found. Select supplier locations on the map grid above.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Slider triggers
+    const rangeSliders = [
+        { id: 'seClim', valId: 'seClimVal' },
+        { id: 'seTrans', valId: 'seTransVal' },
+        { id: 'seGeo', valId: 'seGeoVal' },
+        { id: 'seDep', valId: 'seDepVal' }
+    ];
+
+    rangeSliders.forEach(s => {
+        const input = document.getElementById(s.id);
+        const text = document.getElementById(s.valId);
+        input.addEventListener('input', function() {
+            text.textContent = `${this.value}%`;
+        });
+    });
+
+    // Map Setup
+    const map = L.map('supplyChainMap', {
+        zoomControl: false,
+        attributionControl: false
+    }).setView([39.8283, -98.5795], 4);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20
+    }).addTo(map);
+
+    let activeMarker = null;
+
+    map.on('click', function(e) {
+        const lat = e.latlng.lat;
+        const lng = e.latlng.lng;
+
+        document.getElementById('supLat').value = lat.toFixed(6);
+        document.getElementById('supLng').value = lng.toFixed(6);
+
+        if (activeMarker) {
+            map.removeLayer(activeMarker);
+        }
+        activeMarker = L.marker([lat, lng]).addTo(map);
+    });
+
+    // Load existing supplier markers
+    const registeredSuppliers = [
+        {% for s in suppliers %}
+        {
+            name: "{{ s.name }}",
+            location: "{{ s.location }}",
+            lat: {{ s.lat }},
+            lng: {{ s.lng }},
+            score: {{ s.stability_score }},
+            climate: {{ s.climate_exposure }},
+            logistics: {{ s.transportation_risk }}
+        },
+        {% endfor %}
+    ];
+
+    const bounds = [];
+
+    registeredSuppliers.forEach(s => {
+        let markerColor = '#ef4444'; // Red
+        if (s.score >= 75) markerColor = '#34d399'; // Green
+        else if (s.score >= 50) markerColor = '#a78bfa'; // Purple
+        else if (s.score >= 35) markerColor = '#f59e0b'; // Orange
+
+        const markerHtml = `
+            background-color: ${markerColor};
+            width: 14px;
+            height: 14px;
+            display: block;
+            left: -2px;
+            top: -2px;
+            position: relative;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 2px solid #09090b;
+            box-shadow: 0 0 8px ${markerColor}99;
+        `;
+
+        const customIcon = L.divIcon({
+            className: "custom-sup-marker",
+            iconAnchor: [0, 14],
+            html: `<span style="${markerHtml}" />`
+        });
+
+        L.marker([s.lat, s.lng], { icon: customIcon })
+            .addTo(map)
+            .bindPopup(`<strong>${s.name}</strong><br/>Loc: ${s.location}<br/>Stability Score: <strong>${s.score.toFixed(1)}/100</strong>`);
+
+        bounds.push([s.lat, s.lng]);
+    });
+
+    if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [50, 50] });
+    }
+
+    setTimeout(() => {
+        map.invalidateSize();
+    }, 200);
+</script>
+{% endblock %}

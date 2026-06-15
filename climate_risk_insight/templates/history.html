@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4 animate-fade-in">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-5">
+        <div>
+            <h1 class="text-white display-font mb-1">Portfolio Appraisals Directory</h1>
+            <p class="text-muted mb-0">Operator: {{ session.get('username') }} | Database records directory</p>
+        </div>
+        <a href="{{ url_for('main.assess') }}" class="btn btn-primary-custom d-flex align-items-center">
+            <i class="bi bi-plus-lg me-2"></i> Launch Assessment
+        </a>
+    </div>
+
+    <!-- Filters Panel -->
+    <div class="glass-card p-4 mb-4">
+        <form action="{{ url_for('main.history') }}" method="GET" class="row g-3">
+            <div class="col-md-5">
+                <label for="search" class="form-label text-muted small">Search Company Name</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-20 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" class="form-control form-control-custom border-start-0" id="search" name="search" placeholder="Enter keyword..." value="{{ search_query }}">
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <label for="risk_category" class="form-label text-muted small">Risk Band Filter</label>
+                <select class="form-control form-control-custom" id="risk_category" name="risk_category">
+                    <option value="All" {% if risk_category == 'All' %}selected{% endif %}>Show All Categories</option>
+                    <option value="Low Risk" {% if risk_category == 'Low Risk' %}selected{% endif %}>Low Risk (0 - 30)</option>
+                    <option value="Moderate Risk" {% if risk_category == 'Moderate Risk' %}selected{% endif %}>Moderate Risk (31 - 60)</option>
+                    <option value="High Risk" {% if risk_category == 'High Risk' %}selected{% endif %}>High Risk (61 - 100)</option>
+                </select>
+            </div>
+            
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary-custom flex-grow-1 py-2">
+                    Apply Filters
+                </button>
+                <a href="{{ url_for('main.history') }}" class="btn btn-outline-custom py-2" title="Reset Search">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Records Table -->
+    <div class="glass-card p-4">
+        {% if records %}
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Company Name</th>
+                            <th>Location Context</th>
+                            <th>Industry Sector</th>
+                            <th>Climate Risk Score</th>
+                            <th>GSI Score</th>
+                            <th>Risk Category</th>
+                            <th>Appraisal Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr id="row-{{ record.id }}">
+                            <td class="fw-semibold text-white">
+                                <a href="{{ url_for('main.results', id=record.id) }}" class="text-white text-decoration-none hover-link">
+                                    {{ record.company_name }}
+                                </a>
+                            </td>
+                            <td>{{ record.location }}</td>
+                            <td>{{ record.industry }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="fw-bold me-2">{{ record.climate_score }}</span>
+                                    <div class="progress w-50" style="height: 6px; background-color: #0f172a;">
+                                        {% set pb_col = 'bg-success' %}
+                                        {% if record.climate_score > 60 %}
+                                            {% set pb_col = 'bg-danger' %}
+                                        {% elif record.climate_score > 30 %}
+                                            {% set pb_col = 'bg-warning' %}
+                                        {% endif %}
+                                        <div class="progress-bar {{ pb_col }}" role="progressbar" style="width: {{ record.climate_score }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="fw-bold text-white">{{ record.gsi_score }}</span> <small class="text-muted">/100</small></td>
+                            <td>
+                                {% if record.risk_category == 'High Risk' %}
+                                    <span class="badge-high">{{ record.risk_category }}</span>
+                                {% elif record.risk_category == 'Moderate Risk' %}
+                                    <span class="badge-moderate">{{ record.risk_category }}</span>
+                                {% else %}
+                                    <span class="badge-low">{{ record.risk_category }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ record.created_at }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('main.results', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 me-1" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('api.download_pdf', id=record.id) }}" class="btn btn-sm btn-outline-custom py-1 px-2 text-success me-1" title="Download PDF Report">
+                                    <i class="bi bi-file-pdf"></i>
+                                </a>
+                                <button onclick="deleteRow('{{ record.id }}')" class="btn btn-sm btn-outline-custom py-1 px-2 text-danger" title="Delete Appraisal">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-search text-muted display-3 mb-3"></i>
+                <h4 class="text-white display-font mb-1">No Matching Records</h4>
+                <p class="text-muted mb-0">Try adjusting your search keyword or clearing the risk band filter.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function deleteRow(id) {
+        if (!confirm("Are you sure you want to permanently delete this risk assessment appraisal?")) {
+            return;
+        }
+        
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const response = await fetch(`/delete-assessment/${id}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            });
+            const result = await response.json();
+            if (response.ok && result.success) {
+                const row = document.getElementById(`row-${id}`);
+                if (row) {
+                    row.remove();
+                    // Check if table is empty
+                    const rows = document.querySelectorAll('tbody tr');
+                    if (rows.length === 0) {
+                        window.location.reload();
+                    }
+                }
+            } else {
+                alert(result.message || "Failed to delete assessment.");
+            }
+        } catch (err) {
+            alert("An error occurred while communicating with the database.");
+        }
+    }
+</script>
+<style>
+    .hover-link:hover {
+        color: var(--primary) !important;
+        text-decoration: underline !important;
+    }
+</style>
+{% endblock %}
